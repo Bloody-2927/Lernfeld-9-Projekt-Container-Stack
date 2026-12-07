@@ -1,13 +1,13 @@
 $TTL 3600
 @       IN SOA  dns.kopernikus-lab.lokal. admin.kopernikus-lab.lokal. (
-                2026110304 ; Seriennummer (JJJJMMTTNN)
+                2026120701 ; Seriennummer (JJJJMMTTNN)
                 3600       ; Refresh
                 900        ; Retry
                 604800     ; Expire
                 300 )      ; Negativ-TTL
         IN NS   dns.kopernikus-lab.lokal.
 
-; Server (Zone 20 Web, 30 Infrastruktur, 40 Fileserver, 50 Datenbank, 60 VoIP)
+; Server (Zone 20 Web, 30 Infrastruktur, 40 Fileserver, 50 Datenbank)
 dns     IN A    10.20.30.2
 kuma    IN A    10.20.30.3
 grafana IN A    10.20.30.4
@@ -22,7 +22,6 @@ nextcloud IN A  10.20.20.5
 ftp     IN A    10.20.40.2
 files   IN A    10.20.40.3
 db      IN A    10.20.50.2
-voip    IN A    10.20.60.2
 
 ; Websites: Muss-Pfad direkt auf nginx
 www     IN A    10.20.20.4

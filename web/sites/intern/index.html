@@ -39,13 +39,12 @@
       <div class="card"><h3>Webserver</h3><p>Zwei öffentliche Seiten plus dieses Intranet.</p><p><a href="http://www.kopernikus-lab.lokal/">www</a> · <a href="http://web2.kopernikus-lab.lokal/">web2</a> · <a href="http://www.kopernikus-lab.lokal/spiel/">Minispiel</a></p></div>
       <div class="card"><h3>FTP</h3><p>vsftpd, anonym lesend, <code>user1</code> und <code>user2</code> mit eigenem Bereich.</p><p><code>ftp://ftp.kopernikus-lab.lokal</code></p></div>
       <div class="card"><h3>Dateiserver (SMB)</h3><p>Freigaben <code>pub</code>, <code>Benutzer1</code>, <code>Benutzer2</code>.</p><p><code>\\files.kopernikus-lab.lokal\pub</code></p></div>
-      <div class="card"><h3>Telefonie</h3><p>Asterisk, Nebenstellen <code>1001</code>, <code>1002</code>, Echotest <code>600</code>.</p><p><code>voip.kopernikus-lab.lokal</code> (UDP 5060)</p></div>
     </div>
 
     <h2>Wer darf wohin? (Firewall-Regelwerk, Auszug)</h2>
     <table>
       <tr><th>Von</th><th>Nach</th><th>Ergebnis</th></tr>
-      <tr><td>Clients</td><td>DNS, Web (80), FTP, SMB, SIP, Monitoring</td><td class="ok">erlaubt</td></tr>
+      <tr><td>Clients</td><td>DNS, Web (80), FTP, SMB, Monitoring</td><td class="ok">erlaubt</td></tr>
       <tr><td>Clients</td><td>Datenbank (Zone 50)</td><td class="no">abgelehnt (Reject)</td></tr>
       <tr><td>Web-Zone</td><td>Datenbank (3306)</td><td class="ok">nur nginx und Nextcloud</td></tr>
       <tr><td>Server-Zone</td><td>andere Server-Zone</td><td class="no">verworfen (Drop), mit Log</td></tr>
