@@ -124,6 +124,16 @@ case "$pa" in
   000|5??) fail "Portainer: Abfrage des Admin-Kontos fehlgeschlagen (HTTP $pa)" ;;
   *) offen "Portainer: Admin-Konto noch nicht angelegt (HTTP $pa)" ;;
 esac
+# Uptime Kuma: needSetup wie in scripts/erstkonten.sh (true = noch kein Konto), keine Antwort in 10 s = Fehler
+ku=$(docker compose exec -T kuma node -e '
+  const s = require("socket.io-client")("http://127.0.0.1:3001", { transports: ["websocket"] });
+  setTimeout(() => process.exit(3), 10000);
+  s.on("connect", () => s.emit("needSetup", (need) => { console.log(need ? "offen" : "konto"); process.exit(0); }));' 2>/dev/null)
+case "$ku" in
+  konto) ok "Kuma: Admin-Konto angelegt" ;;
+  offen) offen "Kuma: Admin-Konto noch nicht angelegt (bash scripts/erstkonten.sh legt es an)" ;;
+  *) fail "Kuma: Abfrage des Admin-Kontos fehlgeschlagen" ;;
+esac
 
 echo
 echo "Ergebnis: $PASS bestanden, $FAIL fehlgeschlagen, $OFFEN offen (fehlende Erstkonten, zählen nicht als Fehler)"

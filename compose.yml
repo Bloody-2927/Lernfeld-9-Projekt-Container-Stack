@@ -112,6 +112,8 @@ services:
     image: lf9-lab/vsftpd:1
     container_name: lf9-ftp
     restart: unless-stopped
+    # vsftpd darf nicht Prozess 1 sein: dort erbt es verwaiste Kindprozesse beendeter Sitzungen und stürzt beim Einsammeln ab (Signal 11, Neustart des Containers)
+    init: true
     logging: *logging
     environment:
       FTP_USER1_PASSWORD: ${FTP_USER1_PASSWORD:?in .env setzen}

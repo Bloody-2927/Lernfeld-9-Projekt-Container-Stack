@@ -45,7 +45,7 @@
   <header class="wrap">
     <small>web2.kopernikus-lab.lokal</small>
     <h1>Das Kopernikus-Lab</h1>
-    <p>Alle Dienste des Übungslabors kreisen um eine Mitte: die Firewall. Mit der Maus über das Bild gehen, um die Bahnen anzuhalten.</p>
+    <p>Die 15 Dienste des Übungslabors liegen in vier Server-Zonen und kreisen um eine Mitte: die Firewall. Die fünfte Zone sind die Clients. Mit der Maus über das Bild gehen, um die Bahnen anzuhalten.</p>
   </header>
 
   <div class="system" aria-hidden="true">
@@ -58,8 +58,8 @@
 
   <main class="wrap">
     <div class="list">
-      <div class="svc" style="--c:#4cc9f0"><h3>Web <em>Zone 20</em></h3><p>nginx mit zwei virtuellen Hosts.</p><p><code>10.20.20.0/24</code></p></div>
-      <div class="svc" style="--c:#7ae582"><h3>Infrastruktur <em>Zone 30</em></h3><p>DNS (bind9) und Monitoring (Uptime Kuma).</p><p><code>10.20.30.0/24</code></p></div>
+      <div class="svc" style="--c:#4cc9f0"><h3>Web <em>Zone 20</em></h3><p>nginx mit drei virtuellen Hosts, dazu Caddy, Pi-hole, Nextcloud und Adminer.</p><p><code>10.20.20.0/24</code></p></div>
+      <div class="svc" style="--c:#7ae582"><h3>Infrastruktur <em>Zone 30</em></h3><p>DNS (bind9), Uptime Kuma, Grafana, Loki, Promtail, Startportal und Portainer.</p><p><code>10.20.30.0/24</code></p></div>
       <div class="svc" style="--c:#f72585"><h3>Dateien <em>Zone 40</em></h3><p>FTP und SMB mit Benutzerrechten.</p><p><code>10.20.40.0/24</code></p></div>
       <div class="svc" style="--c:#b794f6"><h3>Datenbank <em>Zone 50</em></h3><p>MariaDB, nur aus der Web-Zone erreichbar (Uptime Kuma prüft nur den Port).</p><p><code>10.20.50.0/24</code></p></div>
     </div>

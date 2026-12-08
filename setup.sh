@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Einrichtung der Firewall-VM (Debian 12) für den Übungsplatz. STATUS: am 07.12.2026 in einer nachgebauten Firewall-VM (Debian 12) durchgelaufen, am 08.12.2026 dort als zweiter Lauf mit reload, in einer echten VM noch nicht.
+# Einrichtung der Firewall-VM (Debian 12) für den Übungsplatz. STATUS: am 07.12.2026 in einer nachgebauten Firewall-VM (Debian 12) durchgelaufen, am 08.12.2026 dort als zweiter Lauf mit reload und als Erstlauf auf einem frischen Nachbau, in einer echten VM noch nicht.
 # Aufruf als root im Repo-Ordner: sudo bash setup.sh
 # Erwartet: eth0 = Uplink (DHCP), eth1 = 192.168.10.1/24 (statisch, siehe README). Prüfen mit: ip -br a
 set -euo pipefail

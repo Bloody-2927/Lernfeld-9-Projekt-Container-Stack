@@ -50,6 +50,12 @@ services:
     image: lf9-lab/ssh:1
     container_name: lf9-ssh
     restart: unless-stopped
+    # Logrotation wie x-logging in compose.yml (der YAML-Anker gilt nicht über Dateien hinweg)
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     environment:
       SSH_LABOR_PASSWORD: ${SSH_LABOR_PASSWORD:?in .env setzen}
     dns:

@@ -32,11 +32,11 @@
       <p class="sub">intern.kopernikus-lab.lokal · Heiner-IT Systems GmbH · Dienste, Adressen und Regeln auf einen Blick</p>
     </header>
 
-    <h2>Dienste im Labor</h2>
+    <h2>Dienste im Labor (Auswahl, alle 15 unter portal.kopernikus-lab.lokal)</h2>
     <div class="grid">
-      <div class="card"><h3>Monitoring</h3><p>Uptime Kuma, alle Container im Blick.</p><p><a href="http://monitor.kopernikus-lab.lokal/">monitor.kopernikus-lab.lokal</a></p></div>
+      <div class="card"><h3>Monitoring</h3><p>Uptime Kuma; die Monitore werden von Hand angelegt.</p><p><a href="http://monitor.kopernikus-lab.lokal/">monitor.kopernikus-lab.lokal</a></p></div>
       <div class="card"><h3>DNS</h3><p>bind9, Zone <code>kopernikus-lab.lokal</code>.</p><p><code>10.20.30.2</code> · Test: <code>dig www.kopernikus-lab.lokal</code></p></div>
-      <div class="card"><h3>Webserver</h3><p>Zwei öffentliche Seiten plus dieses Intranet.</p><p><a href="http://www.kopernikus-lab.lokal/">www</a> · <a href="http://web2.kopernikus-lab.lokal/">web2</a> · <a href="http://www.kopernikus-lab.lokal/spiel/">Minispiel</a></p></div>
+      <div class="card"><h3>Webserver</h3><p>Zwei Seiten für alle Clients plus dieses Intranet.</p><p><a href="http://www.kopernikus-lab.lokal/">www</a> · <a href="http://web2.kopernikus-lab.lokal/">web2</a> · <a href="http://www.kopernikus-lab.lokal/spiel/">Minispiel</a></p></div>
       <div class="card"><h3>FTP</h3><p>vsftpd, anonym lesend, <code>user1</code> und <code>user2</code> mit eigenem Bereich.</p><p><code>ftp://ftp.kopernikus-lab.lokal</code></p></div>
       <div class="card"><h3>Dateiserver (SMB)</h3><p>Freigaben <code>pub</code>, <code>Benutzer1</code>, <code>Benutzer2</code>.</p><p><code>\\files.kopernikus-lab.lokal\pub</code></p></div>
     </div>
@@ -48,7 +48,7 @@
       <tr><td>Clients</td><td>Datenbank (Zone 50)</td><td class="no">abgelehnt (Reject)</td></tr>
       <tr><td>Web-Zone</td><td>Datenbank (3306)</td><td class="ok">nur nginx, Nextcloud und Adminer</td></tr>
       <tr><td>Uptime Kuma (Zone 30)</td><td>Datenbank (3306)</td><td class="ok">nur Port-Test</td></tr>
-      <tr><td>Server-Zone</td><td>andere Server-Zone</td><td class="no">verworfen (Drop), mit Log</td></tr>
+      <tr><td>Server-Zone</td><td>andere Server-Zone</td><td class="no">sonst verworfen (Drop), mit Log</td></tr>
       <tr><td>Windows-PC</td><td>dieses Intranet</td><td class="no">403 (nur Client-VMs)</td></tr>
     </table>
 
