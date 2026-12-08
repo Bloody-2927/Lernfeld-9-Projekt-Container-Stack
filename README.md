@@ -2,13 +2,13 @@
 
 Docker-Stack und Skripte für den Laborübungsplatz der Heiner-IT Systems GmbH.
 Projektleitung: Team Heiner-IT Systems. Abgabe: 12.12.2026.
-Grundlage: Pflichtenheft V1.3 (Zonenmodell, Adressplan 10.20.x, Regelwerk) und logischer Netzwerkplan V1.3.
+Grundlage: Pflichtenheft V1.5 (Zonenmodell, Adressplan 10.20.x, Regelwerk) und logischer Netzwerkplan V1.5, Stand 08.12.2026.
 
 ## Aufbau
 
 | Zone | Netz | Dienste |
 |---|---|---|
-| 10 Clients | 192.168.10.0/24 | Windows-PC .10, lf9-client1 .11, lf9-client2 .12, lf9-client-gui .13 (Desktop mit Browser), Firewall-VM .1 |
+| 10 Clients | 192.168.10.0/24 | Windows-PC .10, lf9-client-gui .13 (Desktop mit Browser, Pflicht), lf9-client1 .11 und lf9-client2 .12 (freiwillig), Firewall-VM .1 |
 | 20 Web | 10.20.20.0/24 | Caddy .2, Pi-hole .3, nginx .4 (www, web2, intern, Minispiel), Nextcloud .5, Adminer .6 |
 | 30 Infrastruktur | 10.20.30.0/24 | bind9 .2, Uptime Kuma .3, Grafana .4, Loki .5, Promtail .6, Homepage .8, Portainer .9 |
 | 40 Fileserver | 10.20.40.0/24 | vsftpd .2, Samba .3 |
@@ -16,12 +16,18 @@ Grundlage: Pflichtenheft V1.3 (Zonenmodell, Adressplan 10.20.x, Regelwerk) und l
 
 ## Stand
 
+Stand 08.12.2026. Geprüft wurde auf zwei Wegen: direkt auf Docker Desktop (ohne Firewall, Test-Client in allen Zonen) und in einer nachgebauten Firewall-VM (Debian 12 mit systemd und eigenem Docker in einem privilegierten Container mit eigenem Netz-Namensraum, `eth0` Uplink, `eth1` Client-Netz, Client 192.168.10.13). Der Nachbau nutzt den Kernel von WSL2 und keinen Hypervisor.
+
 | Teil | Stand |
 |---|---|
-| alle 15 Dienste in `compose.yml` (bind9, nginx, vsftpd, Samba, MariaDB, Uptime Kuma, Caddy, Pi-hole, Nextcloud, Adminer, Grafana, Loki, Promtail, Homepage, Portainer) | gebaut und mit `tests/run-tests.sh` auf Docker Desktop getestet (59 von 59 Prüfungen am 07.12.2026, ohne VoIP, dazu die Zeilen `[OFFEN]` für die manuellen Erstkonten). **Von Hand zu konfigurieren:** Erstkonten für Kuma, Nextcloud (Datenbank 10.20.50.2 prüfen), Portainer (mit dem Setup-Token aus `docker logs lf9-portainer`) und Grafana, dazu Kuma-Monitore, Pi-hole (Blocklisten, DNS-Weitergabe) und Grafana-Dashboards |
-| Zonenübergreifendes Routing, nftables, Reject/Drop | **nicht getestet** – erst in der Firewall-VM möglich (`nftables/lab.nft` ist ein Entwurf) |
-| `setup.sh`, `scripts/windows/01-hyperv-setup.ps1`, `scripts/backup.sh`, `scripts/windows/map-shares.cmd` | **nicht getestet** (Machbarkeitstest 1.0 steht aus) |
-| Zonenübergreifende Wege der neuen Dienste (Caddy zu Kuma, Grafana, Portainer; Pi-hole zu bind9; Nextcloud zu MariaDB) | **nicht getestet**, lokal gibt es kein Routing zwischen den Zonen |
+| 15 Dienste in `compose.yml` (bind9, nginx, vsftpd, Samba, MariaDB, Uptime Kuma, Caddy, Pi-hole, Nextcloud, Adminer, Grafana, Loki, Promtail, Homepage, Portainer) | gebaut, `tests/run-tests.sh` hat 59 Prüfungen. Frischer Stack: 57 bestanden, 0 fehlgeschlagen, 2 `[OFFEN]` (Erstkonten Nextcloud und Portainer fehlen noch). Mit beiden Erstkonten: 59 von 59 (Docker Desktop, 07.12.2026) |
+| `setup.sh` | im Nachbau am 07.12.2026 unverändert durchgelaufen (Rückgabewert 0; der erste Versuch brach an der Namensauflösung der Testumgebung ab, der zweite lief durch), nach einem Neustart kommen nftables und alle 15 Container von selbst hoch |
+| `nftables/lab.nft`, Routing zwischen den Zonen | im Nachbau geprüft: 113 von 113 Verbindungsproben wie erwartet (je accept-Regel mindestens ein Positivtest, je Zonenpaar ohne Regel ein Negativtest), dazu 69 Funktionsprüfungen vom Client-Netz über die Firewall (Namen, Caddy, FTP passiv, SMB, Datenbank, Kuma-Ziele, Logs). In der echten VM noch nicht geprüft; im Nachbau fehlen die Logzeilen `FW-REJECT`, `FW-DROP`, `FW-INPUT-DROP` im Kernel-Log (im Container nicht sichtbar) |
+| `scripts/backup.sh`, `scripts/restore.sh` | im Nachbau mit Markerdaten geprüft (Datenbank, FTP, SMB, Nextcloud, Pi-hole, Grafana), auch nach `docker compose down -v` |
+| `scripts/windows/01-hyperv-setup.ps1`, `scripts/windows/map-shares.cmd` | **nicht ausgeführt**, nur Parser und Durchsicht. Erste Ausführung in der echten Umgebung |
+| Echte Firewall-VM (Hyper-V oder VirtualBox), Windows-PC und Client-VM als Clients | **steht aus** |
+
+**Von Hand einzurichten:** Erstkonten für Kuma, Nextcloud (Datenbank 10.20.50.2), Portainer und Grafana, dazu die Kuma-Monitore. Portainer sperrt die Ersteinrichtung wenige Minuten nach dem Start: dann `sudo docker restart lf9-portainer` und das Konto sofort anlegen.
 
 ## Lokaler Test (Docker Desktop, ohne VM)
 
@@ -36,20 +42,26 @@ docker compose --profile test down -v    # zusätzlich Volumes löschen
 
 Der Test-Client (`--profile test`) hängt in allen Zonen. Firewall und Routing zwischen den Zonen gibt es lokal nicht.
 
-## Aufbau der Firewall-VM (Hyper-V)
+## Aufbau der Firewall-VM (Hyper-V oder VirtualBox)
 
 1. Debian-12-Netinst-ISO herunterladen (amd64).
-2. PowerShell **als Administrator**: `scripts\windows\01-hyperv-setup.ps1 -IsoPath <ISO> [-WithClients]` (Switch `labnet-intern`, Route 10.20.0.0/16, VM `lf9-fw`).
+2. Hyper-V: PowerShell **als Administrator**, `scripts\windows\01-hyperv-setup.ps1 -IsoPath <ISO> [-WithClients]` (Switch `labnet-intern`, Route 10.20.0.0/16, VM `lf9-fw`). VirtualBox: VM von Hand mit zwei Adaptern anlegen (NAT und internes Netz). Unter VirtualBox nicht getestet: `setup.sh` und `lab.nft` erwarten die Adapternamen `eth0` und `eth1`; heißen sie anders (zum Beispiel `enp0s3`), bricht `setup.sh` ab.
 3. Debian installieren (nur SSH-Server und Systemwerkzeuge). `eth0` = DHCP (Default Switch), `eth1` = 192.168.10.1/24 statisch.
-4. In der VM: Repo klonen, `.env` anlegen, `sudo ./setup.sh`, dann `docker compose up -d --build`.
+4. In der VM: `sudo apt-get install -y git`, Repo klonen, `sudo ./setup.sh` (installiert Docker und nftables, legt `.env` mit Zufallswerten an, falls sie fehlt), dann `sudo docker compose up -d --build` und `sudo bash tests/run-tests.sh`. In der VM brauchen alle Docker-Befehle `sudo`.
 5. Machbarkeitstest 1.0: vom PC `ping 192.168.10.1` und TCP-Zugriff auf einen Container (z. B. `curl http://10.20.20.4`).
+
+Hinweise aus dem Test im Nachbau:
+
+- Regeln nach einer Änderung mit `sudo install -m 0644 nftables/lab.nft /etc/nftables.d/lab.nft` kopieren und mit `sudo systemctl reload nftables` laden. `restart` startet Docker und alle Container neu.
+- Aus den Zonen und aus dem Client-Netz führt kein Weg ins Internet. Pi-hole hat deshalb keine Blocklisten, und Client-VMs brauchen für die Paketinstallation vorübergehend einen zweiten Adapter.
+- FTP läuft nur im Passivmodus (Ports 21100 bis 21110).
 
 ## Dateien
 
 - `compose.yml` – Netze (Zonen), Dienste, Volumes
 - `bind9/`, `web/`, `ftp/`, `smb/`, `db/`, `client/` – Konfiguration je Dienst
-- `nftables/lab.nft` – Firewall-Entwurf
-- `scripts/` – Backup und Wiederherstellung (backup.sh, restore.sh, ungetestet), Hyper-V-Einrichtung, Mapping-Skript für Windows
+- `nftables/lab.nft` – Regelwerk der Firewall-VM
+- `scripts/` – Backup und Wiederherstellung (backup.sh, restore.sh), Hyper-V-Einrichtung, Mapping-Skript für Windows
 - Netzwerkdokumentation: Vault, `02 Projekt/LF9 Übungslabor/05P Dokumentation/Netzwerkdokumentation LF9.md`
 - `tests/run-tests.sh` – automatisierte Tests
 

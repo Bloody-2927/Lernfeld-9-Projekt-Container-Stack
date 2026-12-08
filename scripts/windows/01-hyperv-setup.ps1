@@ -1,9 +1,9 @@
-#Requires -RunAsAdministrator
+﻿#Requires -RunAsAdministrator
 <#
 .SYNOPSIS
   Legt Hyper-V-Switch, Route und die Firewall-VM "lf9-fw" für das Übungslabor an (Pflichtenheft Kap. 3.1).
 .DESCRIPTION
-  STATUS: nicht getestet (erste Ausführung = Machbarkeitstest 1.0). In einer PowerShell als Administrator starten.
+  STATUS: nicht ausgeführt, nur mit dem PowerShell-Parser geprüft (erste Ausführung = Machbarkeitstest 1.0). In einer PowerShell als Administrator starten.
   Danach Debian in der VM installieren (Netinst-ISO) und im Gast setup.sh ausführen.
 .PARAMETER IsoPath
   Pfad zur Debian-Netinst-ISO (amd64).

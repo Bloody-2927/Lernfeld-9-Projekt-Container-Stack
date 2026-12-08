@@ -31,6 +31,8 @@ http://dbadmin.kopernikus-lab.lokal {
 	respond "Nur aus den Client-VMs erreichbar" 403
 }
 http://pihole-ui.kopernikus-lab.lokal {
+	# Pi-hole liefert "/" nur unter seinem eigenen Namen pi.hole aus, sonst 404
+	redir / /admin/
 	reverse_proxy 10.20.20.3:80
 }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sicherung der Datenbanken und Volumes (Pflichtenheft Kap. 7.3). STATUS: nicht in der Firewall-VM getestet.
+# Sicherung der Datenbanken und Volumes (Pflichtenheft Kap. 7.3). STATUS: am 08.12.2026 im Nachbau der Firewall-VM geprüft (Sicherung, Änderung, Wiederherstellung mit Markerdaten).
 # Aufruf im Repo-Ordner: bash scripts/backup.sh [Zielordner]
 # Das Ziel soll AUSSERHALB der VM liegen (z. B. per scp auf den Windows-PC kopieren); hier wird lokal gesichert.
 # Die Sicherung enthält Datenbankinhalte und Benutzerdaten, aber keine .env. Wiederherstellung: scripts/restore.sh (benötigt eine vorhandene .env).

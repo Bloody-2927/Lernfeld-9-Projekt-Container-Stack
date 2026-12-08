@@ -89,7 +89,7 @@ echo "== T-16 Caddy und Nextcloud (Reverse Proxy)"
 nc=$(c curl -s --max-time 8 -H 'Host: cloud.kopernikus-lab.lokal' http://10.20.20.5/status.php)
 expect_has "Nextcloud antwortet (status.php direkt, mit Namen)" "$nc" "\"version\""
 # status.php liefert "version" auch vor der Einrichtung ("installed":false): das Erstkonto ist ein eigener, manueller Punkt (Rollenprüfung 2026-11-03, BA-18)
-if echo "$nc" | grep -q '"installed":true'; then ok "Nextcloud: eingerichtet (Erstkonto angelegt)"; else offen "Nextcloud: Erstkonto noch nicht angelegt (Nick, sofort nach dem ersten Start, bevor Clients im Netz sind)"; fi
+if echo "$nc" | grep -q '"installed":true'; then ok "Nextcloud: eingerichtet (Erstkonto angelegt)"; else offen "Nextcloud: Erstkonto noch nicht angelegt (Projektleitung, sofort nach dem ersten Start, bevor Clients im Netz sind)"; fi
 expect_has "Caddy leitet cloud.kopernikus-lab.lokal an Nextcloud" "$(c curl -s --max-time 8 -H 'Host: cloud.kopernikus-lab.lokal' http://10.20.20.2/status.php)" "\"version\""
 expect_has "Caddy leitet dbadmin an Adminer" "$(c curl -s --max-time 8 -H 'Host: dbadmin.kopernikus-lab.lokal' http://10.20.20.2/)" "Adminer"
 expect_has "Caddy: unbekannter Name liefert Kennung" "$(c curl -s --max-time 8 http://10.20.20.2/)" "Heiner-IT Systems"

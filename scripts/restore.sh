@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Wiederherstellung aus einer Sicherung von scripts/backup.sh. STATUS: nicht getestet (Test T-14 steht aus).
+# Wiederherstellung aus einer Sicherung von scripts/backup.sh. STATUS: am 08.12.2026 im Nachbau mit Markerdaten geprüft, auch auf leere Volumes.
 # Aufruf im Repo-Ordner: bash scripts/restore.sh backups/backup-JJJJMMTT-HHMMSS
 # Achtung: überschreibt die Daten der Volumes und der Datenbank. Der Stack wird dafür gestoppt.
 set -euo pipefail

@@ -1,6 +1,6 @@
 name: lf9-lab
 
-# Laborübungsplatz LF9, Zonenmodell nach Pflichtenheft V1.2 (Kapitel 3 bis 6)
+# Laborübungsplatz LF9, Zonenmodell nach Pflichtenheft V1.5 (Kapitel 3 bis 6)
 # Profile: ohne Angabe laufen Pflicht- und Wahldienste (dns, web, ftp, smb, db, kuma, caddy, pihole, nextcloud, adminer, grafana, loki, promtail, homepage, portainer);
 #          "test" startet zusätzlich den Test-Client für tests/run-tests.sh.
 
@@ -207,10 +207,12 @@ services:
     environment:
       TZ: ${TZ:-Europe/Berlin}
       FTLCONF_webserver_api_password: ${PIHOLE_PASSWORD:?in .env setzen}
-      # Kein DNS nach außen (Entscheidung Nick 2026-11-02): einziger Upstream ist bind9, Internetnamen werden nicht aufgelöst.
+      # Kein DNS nach außen (Entscheidung der Projektleitung 2026-11-02): einziger Upstream ist bind9, Internetnamen werden nicht aufgelöst.
       # Werbeblocker-Demo über den Abfrage-Log und gesperrte Domains (Antwort 0.0.0.0).
       FTLCONF_dns_upstreams: "10.20.30.2"
       FTLCONF_dns_listeningMode: all
+      # Rückwärtsauflösung privater Adressen an bind9 weitergeben (Vorgabe von Pi-hole: nicht weiterleiten, Antwort NXDOMAIN). Bei einem Upstream nach außen wieder auf true.
+      FTLCONF_dns_bogusPriv: "false"
     volumes:
       - pihole-data:/etc/pihole
     networks:

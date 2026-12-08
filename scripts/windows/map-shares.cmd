@@ -16,19 +16,26 @@ if not "%N%"=="1" if not "%N%"=="2" (
 
 set SERVER=files.kopernikus-lab.lokal
 
-rem Alte Verbindungen entfernen (gegen Fehler 1219)
-net use * /delete /y >nul 2>&1
+rem Alte Verbindungen zu diesem Server entfernen (gegen Fehler 1219). Andere Netzlaufwerke des PCs bleiben bestehen, ausser auf P: und Q:.
+net use P: /delete /y >nul 2>&1
+net use Q: /delete /y >nul 2>&1
+net use \\%SERVER%\pub /delete /y >nul 2>&1
+net use \\%SERVER%\Benutzer1 /delete /y >nul 2>&1
+net use \\%SERVER%\Benutzer2 /delete /y >nul 2>&1
+net use \\%SERVER%\IPC$ /delete /y >nul 2>&1
+
+rem Zuerst die Freigabe mit Anmeldung, danach pub ueber dieselbe Anmeldung: eine Gastverbindung vorab
+rem wuerde die Anmeldung als benutzer%N% mit Fehler 1219 verhindern.
+net use Q: \\%SERVER%\Benutzer%N% * /user:benutzer%N% /persistent:no
+if errorlevel 1 (
+  echo FEHLER: Anmeldung an Benutzer%N% fehlgeschlagen. Server %SERVER% erreichbar? Laufwerk Q: frei? Benutzername oder Passwort falsch?
+  exit /b 3
+)
 
 net use P: \\%SERVER%\pub /persistent:no
 if errorlevel 1 (
-  echo FEHLER: pub nicht erreichbar. Pruefen: Server %SERVER% erreichbar? Gastzugriff am Client erlaubt?
+  echo FEHLER: pub nicht erreichbar. Laufwerk P: frei?
   exit /b 2
-)
-
-net use Q: \\%SERVER%\Benutzer%N% * /user:benutzer%N% /persistent:no
-if errorlevel 1 (
-  echo FEHLER: Anmeldung an Benutzer%N% fehlgeschlagen. Benutzername oder Passwort falsch?
-  exit /b 3
 )
 
 echo Laufwerke verbunden: P: ^(pub, nur lesen^) und Q: ^(Benutzer%N%^).
