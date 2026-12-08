@@ -20,7 +20,8 @@ Stand 08.12.2026. Geprüft wurde auf zwei Wegen: direkt auf Docker Desktop (ohne
 
 | Teil | Stand |
 |---|---|
-| 15 Dienste in `compose.yml` (bind9, nginx, vsftpd, Samba, MariaDB, Uptime Kuma, Caddy, Pi-hole, Nextcloud, Adminer, Grafana, Loki, Promtail, Homepage, Portainer) | gebaut, `tests/run-tests.sh` hat 59 Prüfungen. Frischer Stack: 57 bestanden, 0 fehlgeschlagen, 2 `[OFFEN]` (Erstkonten Nextcloud und Portainer fehlen noch). Mit beiden Erstkonten: 59 von 59 (Docker Desktop, 07.12.2026, und erneut am 08.12.2026 mit den verschärften Prüfungen). Die Zahlen 57/0/2 stammen aus dem Nachbau vor der Verschärfung von sechs Prüfungen; danach dort 58 bestanden, 0 fehlgeschlagen, 1 offen |
+| 15 Dienste in `compose.yml` (bind9, nginx, vsftpd, Samba, MariaDB, Uptime Kuma, Caddy, Pi-hole, Nextcloud, Adminer, Grafana, Loki, Promtail, Homepage, Portainer) | gebaut, `tests/run-tests.sh` hat 59 Prüfungen. Frischer Stack mit leeren Volumes im Nachbau (08.12.2026, Erstkonten automatisch, danach `scripts/erstkonten.sh`): 59 bestanden, 0 fehlgeschlagen, 0 offen. Docker Desktop mit den früher von Hand angelegten Konten: 59 von 59 (07.12.2026 und erneut am 08.12.2026). Vor der Automatik lieferte ein frischer Stack 57 bestanden und 2 `[OFFEN]` (Erstkonten Nextcloud und Portainer) |
+| Erstkonten (`scripts/erstkonten.sh`, Nextcloud und Portainer über `compose.yml`) | am 08.12.2026 im Nachbau auf leeren Volumes geprüft: Anmeldung als `admin` an Nextcloud (HTTP 200, auch über Caddy), Portainer (200) und Kuma gelingt, ein falsches Kennwort wird abgelehnt (401, 422, Kuma meldet Fehler), ein zweiter Aufruf ändert nichts. Auf Docker Desktop bleiben vorhandene Konten unverändert. Nur per API geprüft, nicht im Browser |
 | `setup.sh` | im Nachbau am 07.12.2026 durchgelaufen, am 08.12.2026 als zweiter Lauf mit der Zeile `systemctl reload nftables` (Rückgabewert 0, Regeln geladen); ein Erstlauf der jetzigen Fassung auf einem frischen System steht aus (am 07.12.: der erste Versuch brach an der Namensauflösung der Testumgebung ab, der zweite lief durch), nach einem Neustart kommen nftables und alle 15 Container von selbst hoch |
 | `nftables/lab.nft`, Routing zwischen den Zonen | im Nachbau geprüft: 113 von 113 Verbindungsproben wie erwartet (je accept-Regel mindestens ein Positivtest, je Zonenpaar ohne Regel ein Negativtest), dazu 69 Funktionsprüfungen vom Client-Netz über die Firewall (Namen, Caddy, FTP passiv, SMB, Datenbank, Kuma-Ziele, Logs). In der echten VM noch nicht geprüft; im Nachbau fehlen die Logzeilen `FW-REJECT`, `FW-DROP`, `FW-INPUT-DROP` im Kernel-Log (im Container nicht sichtbar) |
 | `scripts/backup.sh`, `scripts/restore.sh` | am 08.12.2026 im Nachbau vollständig mit Markerdaten geprüft (Datenbank, FTP, SMB, Nextcloud, Pi-hole, Grafana), danach Neustart von `db`; nach `docker compose down -v` nur die frühere Fassung von `restore.sh` |
@@ -28,15 +29,18 @@ Stand 08.12.2026. Geprüft wurde auf zwei Wegen: direkt auf Docker Desktop (ohne
 | `scripts/windows/01-hyperv-setup.ps1`, `scripts/windows/map-shares.cmd` | **nicht ausgeführt**, nur Parser und Durchsicht. Erste Ausführung in der echten Umgebung |
 | Echte Firewall-VM (Hyper-V oder VirtualBox), Windows-PC und Client-VM als Clients | **steht aus** |
 
-**Von Hand einzurichten:** Erstkonten für Kuma, Nextcloud (Datenbank 10.20.50.2) und Portainer, dazu die Kuma-Monitore. Grafana braucht kein Erstkonto: Benutzer `admin`, Kennwort aus `.env` (`GRAFANA_ADMIN_PASSWORD`). Portainer sperrt die Ersteinrichtung wenige Minuten nach dem Start: dann `sudo docker restart lf9-portainer` und das Konto sofort anlegen.
+**Erstkonten (automatisch):** Uptime Kuma, Nextcloud und Portainer bekommen bei jedem frischen Aufbau (leere Volumes) das Konto `admin` mit dem Laborkennwort `Labor-2026-LF9` (`LAB_ADMIN_PASSWORD` in `.env`, siehe „Bekannte Risiken“). Nextcloud (Datenbank 10.20.50.2) und Portainer legen es beim ersten Start selbst an, Kuma über `bash scripts/erstkonten.sh` nach `docker compose up -d --build`. Das Skript wartet auf alle drei Dienste, meldet den Stand und ändert vorhandene Konten nicht. Fehlt `LAB_ADMIN_PASSWORD` in einer älteren `.env`, die Zeile aus `.env.example` übernehmen, sonst startet der Stack nicht.
+
+**Von Hand einzurichten:** die Kuma-Monitore. Grafana braucht kein Erstkonto: Benutzer `admin`, Kennwort aus `.env` (`GRAFANA_ADMIN_PASSWORD`). Volumes, die vor dieser Fassung ohne Konto gestartet wurden, richtet die Automatik nicht nach: dort das Konto im Browser anlegen. Portainer sperrt die Ersteinrichtung in diesem Fall wenige Minuten nach dem Start: dann `sudo docker restart lf9-portainer` und das Konto sofort anlegen. Auf frischen Volumes tritt die Sperre nicht mehr auf.
 
 ## Lokaler Test (Docker Desktop, ohne VM)
 
 ```bash
 cp .env.example .env        # Passwörter ersetzen (CHANGE_ME), .env wird nicht committet
 docker compose --profile test up -d --build
+bash scripts/erstkonten.sh  # Konto admin für Kuma anlegen, auf Nextcloud und Portainer warten
 bash tests/run-tests.sh     # Tests T-01 bis T-06, T-12 und T-16 bis T-19, Pflichtenheft Kapitel 11
-                            # startet den Test-Client (Profil test) selbst; [OFFEN] = manuelles Erstkonto, kein Fehler
+                            # startet den Test-Client (Profil test) selbst; [OFFEN] = fehlendes Erstkonto, kein Fehler
 docker compose --profile test down       # Container stoppen (Daten bleiben in den Volumes)
 docker compose --profile test down -v    # zusätzlich Volumes löschen
 ```
@@ -90,7 +94,7 @@ Grenzen:
 1. Debian-12-Netinst-ISO herunterladen (amd64).
 2. Hyper-V: PowerShell **als Administrator**, `scripts\windows\01-hyperv-setup.ps1 -IsoPath <ISO> [-WithClients]` (Switch `labnet-intern`, Route 10.20.0.0/16, VM `lf9-fw`). VirtualBox: VM von Hand mit zwei Adaptern anlegen (NAT und internes Netz). Unter VirtualBox nicht getestet: `setup.sh` und `lab.nft` erwarten die Adapternamen `eth0` und `eth1`; heißen sie anders (zum Beispiel `enp0s3`), bricht `setup.sh` ab.
 3. Debian installieren (nur SSH-Server und Systemwerkzeuge). `eth0` = DHCP (Default Switch), `eth1` = 192.168.10.1/24 statisch.
-4. In der VM: `sudo apt-get install -y git`, Repo klonen, `sudo ./setup.sh` (installiert Docker und nftables, legt `.env` mit Zufallswerten an, falls sie fehlt), dann `sudo docker compose up -d --build` und `sudo bash tests/run-tests.sh`. In der VM brauchen alle Docker-Befehle `sudo`.
+4. In der VM: `sudo apt-get install -y git`, Repo klonen, `sudo ./setup.sh` (installiert Docker und nftables, legt `.env` mit Zufallswerten an, falls sie fehlt), dann `sudo docker compose up -d --build`, `sudo bash scripts/erstkonten.sh` und `sudo bash tests/run-tests.sh`. In der VM brauchen alle Docker-Befehle `sudo`.
 5. Machbarkeitstest 1.0: vom PC `ping 192.168.10.1` und TCP-Zugriff auf einen Container (z. B. `curl http://10.20.20.4`).
 
 Hinweise aus dem Test im Nachbau:
@@ -110,7 +114,8 @@ Die `.env` ist nicht Teil der Sicherung und muss die vom Zeitpunkt der Sicherung
 Für ein abgeschlossenes Übungslabor hingenommen, nicht für ein Netz mit fremden Geräten:
 
 - Portainer hat den Docker-Socket schreibbar eingebunden und ist unverschlüsselt (HTTP) erreichbar. Wer Portainer bedient, steuert alle Container der Firewall-VM. Die einzige Sperre ist die Absenderadresse in Caddy (`docker.kopernikus-lab.lokal` nur von 192.168.10.11 bis .13 und aus 10.20.0.0/16).
-- Die Erstkonten von Kuma, Nextcloud und Portainer legt an, wer die Seite zuerst aufruft. Deshalb direkt nach dem Start des Stacks anlegen.
+- Die Web-Konten `admin` von Kuma, Nextcloud und Portainer haben ein gemeinsames Standardkennwort, das in diesem öffentlichen Repository steht (`LAB_ADMIN_PASSWORD`). Das ist nur in einer abgeschlossenen Übungsumgebung vertretbar: vor jedem anderen Einsatz in `.env` ändern, und zwar vor dem ersten Start, denn bestehende Konten übernehmen eine spätere Änderung nicht.
+- Bis `scripts/erstkonten.sh` gelaufen ist, legt das Kuma-Konto an, wer die Seite zuerst aufruft. Deshalb das Skript direkt nach dem Start des Stacks aufrufen.
 
 ## Dateien
 
@@ -118,7 +123,7 @@ Für ein abgeschlossenes Übungslabor hingenommen, nicht für ein Netz mit fremd
 - `compose.desktop.yml`, `ssh/` – Zusatz nur für Docker Desktop (Browser und SSH am eigenen PC), nicht Teil des Laborplatzes
 - `bind9/`, `web/`, `ftp/`, `smb/`, `db/`, `caddy/`, `logging/`, `homepage/`, `client/` – Konfiguration je Dienst
 - `nftables/lab.nft` – Regelwerk der Firewall-VM
-- `scripts/` – Backup und Wiederherstellung (backup.sh, restore.sh), Hyper-V-Einrichtung, Mapping-Skript für Windows
+- `scripts/` – Erstkonten (erstkonten.sh), Backup und Wiederherstellung (backup.sh, restore.sh), Hyper-V-Einrichtung, Mapping-Skript für Windows
 - `tests/run-tests.sh` – automatisierte Tests
 
-Keine Passwörter im Repository: `.env` ist in `.gitignore`, Vorlage ist `.env.example`.
+Keine Passwörter im Repository außer dem Laborkennwort der Web-Konten (`LAB_ADMIN_PASSWORD`): `.env` ist in `.gitignore`, Vorlage ist `.env.example`.

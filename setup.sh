@@ -94,5 +94,5 @@ if grep -q 'CHANGE_ME' .env; then
 fi
 
 echo
-echo "Fertig. Nächste Schritte: 'docker compose up -d --build', danach 'bash tests/run-tests.sh'."
-echo "Der Test startet den Test-Client (Profil test) selbst. Ohne Mitgliedschaft in der Gruppe docker beide Befehle mit 'sudo' aufrufen."
+echo "Fertig. Nächste Schritte: 'docker compose up -d --build', dann 'bash scripts/erstkonten.sh', danach 'bash tests/run-tests.sh'."
+echo "Der Test startet den Test-Client (Profil test) selbst. Ohne Mitgliedschaft in der Gruppe docker alle drei Befehle mit 'sudo' aufrufen."

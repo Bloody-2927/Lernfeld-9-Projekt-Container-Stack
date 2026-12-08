@@ -64,6 +64,11 @@ volumes:
   loki-data:
   portainer-data:
 
+secrets:
+  # Laborkennwort der Web-Konten als Datei im Container (für Portainer), Wert aus .env
+  lab-admin-password:
+    environment: LAB_ADMIN_PASSWORD
+
 services:
   # --- Pflichtdienste -------------------------------------------------------
   dns:
@@ -229,6 +234,13 @@ services:
     logging: *logging
     environment:
       NEXTCLOUD_TRUSTED_DOMAINS: "cloud.kopernikus-lab.lokal nextcloud.kopernikus-lab.lokal 10.20.20.5"
+      # Automatische Installation: greift nur beim ersten Start mit leerem Volume, ein eingerichtetes Volume bleibt unverändert
+      NEXTCLOUD_ADMIN_USER: admin
+      NEXTCLOUD_ADMIN_PASSWORD: ${LAB_ADMIN_PASSWORD:?in .env setzen}
+      MYSQL_HOST: "10.20.50.2"
+      MYSQL_DATABASE: nextcloud
+      MYSQL_USER: nextcloud
+      MYSQL_PASSWORD: ${DB_NEXTCLOUD_PASSWORD:?in .env setzen}
     volumes:
       - nextcloud-data:/var/www/html
     networks:
@@ -330,6 +342,10 @@ services:
     container_name: lf9-portainer
     restart: unless-stopped
     logging: *logging
+    # Admin-Konto beim ersten Start aus der Datei; besteht schon ein Konto, bleibt es unverändert
+    command: ["--admin-password-file", "/run/secrets/lab-admin-password"]
+    secrets:
+      - lab-admin-password
     volumes:
       - portainer-data:/data
       - /var/run/docker.sock:/var/run/docker.sock

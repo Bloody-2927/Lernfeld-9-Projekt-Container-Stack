@@ -2,7 +2,7 @@
 # Lokaler Test der Pflicht- und Wahldienste (Pflichtenheft Kapitel 11, Tests T-01 bis T-06, T-12, T-16 bis T-19).
 # Voraussetzung: docker compose up -d --build ; .env vorhanden. Der Test startet den Test-Client (Profil test) selbst.
 # Der Test-Client hängt in allen Zonen; Firewall und Routing werden erst in der Firewall-VM getestet.
-# Zeilen mit [OFFEN] sind manuelle Schritte (Erstkonten), sie zählen nicht als Fehler und stehen am Ende in der Summe.
+# Zeilen mit [OFFEN] sind fehlende Erstkonten (entstehen beim ersten Start mit leerem Volume, siehe scripts/erstkonten.sh), sie zählen nicht als Fehler und stehen am Ende in der Summe.
 set -uo pipefail
 # Git Bash unter Windows würde Pfade wie /tmp/x.txt in Windows-Pfade umschreiben
 export MSYS_NO_PATHCONV=1
@@ -91,8 +91,8 @@ echo "== T-16 Caddy und Nextcloud (Reverse Proxy)"
 # Mit dem Namen als Host-Header: Direkt über die IP meldet Nextcloud nach einem Neustart "Trusted domain error" (cloud.kopernikus-lab.lokal ist die vertraute Domain)
 nc=$(c curl -s --max-time 8 -H 'Host: cloud.kopernikus-lab.lokal' http://10.20.20.5/status.php)
 expect_has "Nextcloud antwortet (status.php direkt, mit Namen)" "$nc" "\"version\""
-# status.php liefert "version" auch vor der Einrichtung ("installed":false): das Erstkonto ist ein eigener, manueller Punkt (Rollenprüfung 2026-11-03, BA-18)
-if echo "$nc" | grep -q '"installed":true'; then ok "Nextcloud: eingerichtet (Erstkonto angelegt)"; else offen "Nextcloud: Erstkonto noch nicht angelegt (Projektleitung, sofort nach dem ersten Start, bevor Clients im Netz sind)"; fi
+# status.php liefert "version" auch vor der Einrichtung ("installed":false): das Erstkonto ist ein eigener Punkt (Rollenprüfung 2026-11-03, BA-18)
+if echo "$nc" | grep -q '"installed":true'; then ok "Nextcloud: eingerichtet (Erstkonto angelegt)"; else offen "Nextcloud: Erstkonto noch nicht angelegt (bash scripts/erstkonten.sh zeigt den Stand)"; fi
 expect_has "Caddy leitet cloud.kopernikus-lab.lokal an Nextcloud" "$(c curl -s --max-time 8 -H 'Host: cloud.kopernikus-lab.lokal' http://10.20.20.2/status.php)" "\"version\""
 expect_has "Caddy leitet dbadmin an Adminer" "$(c curl -s --max-time 8 -H 'Host: dbadmin.kopernikus-lab.lokal' http://10.20.20.2/)" "Adminer"
 expect_has "Caddy: unbekannter Name liefert Kennung" "$(c curl -s --max-time 8 http://10.20.20.2/)" "Heiner-IT Systems"
@@ -116,7 +116,7 @@ expect_has "Loki hat Logs von lf9-web (über Promtail)" "$labels" "lf9-web"
 echo "== T-19 Portal und Docker-Oberfläche"
 expect_has "Homepage zeigt das Portal" "$(c curl -s --max-time 8 -H 'Host: portal.kopernikus-lab.lokal' http://10.20.30.8:3000/)" "Heiner"
 expect_has "Portainer antwortet (Version oder Hinweis auf die Ersteinrichtung)" "$(c curl -s -w ' HTTP %{http_code}' --max-time 8 http://10.20.30.9:9000/api/system/status | tr -d '\r\n')" "\(Version\|initialization\).* HTTP [1-4][0-9][0-9]$"
-# 204 = Admin-Konto existiert, 404 = noch keines (Erstkonto sofort anlegen, Portainer sperrt sich sonst nach wenigen Minuten)
+# 204 = Admin-Konto existiert, 404 = noch keines (entsteht beim ersten Start mit leerem Volume aus LAB_ADMIN_PASSWORD)
 # 000 (nicht erreichbar) und 5xx sind Fehler, kein offener Handschritt
 pa=$(c curl -s -o /dev/null -w '%{http_code}' --max-time 8 http://10.20.30.9:9000/api/users/admin/check)
 case "$pa" in
@@ -126,5 +126,5 @@ case "$pa" in
 esac
 
 echo
-echo "Ergebnis: $PASS bestanden, $FAIL fehlgeschlagen, $OFFEN offen (manuelle Erstkonten, zählen nicht als Fehler)"
+echo "Ergebnis: $PASS bestanden, $FAIL fehlgeschlagen, $OFFEN offen (fehlende Erstkonten, zählen nicht als Fehler)"
 [ "$FAIL" -eq 0 ]
