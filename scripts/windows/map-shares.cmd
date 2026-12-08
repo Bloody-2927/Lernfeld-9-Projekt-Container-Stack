@@ -1,4 +1,5 @@
 @echo off
+setlocal
 rem Verbindet die Netzlaufwerke des Uebungslabors (Pflichtenheft F-04).
 rem Aufruf: map-shares.cmd 1   (Benutzer1)   oder   map-shares.cmd 2   (Benutzer2)
 rem Windows erlaubt pro Server nur ein Konto gleichzeitig (Fehler 1219), deshalb eine Nummer waehlen.

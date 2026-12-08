@@ -43,7 +43,7 @@ if (-not (Get-NetRoute -DestinationPrefix '10.20.0.0/16' -ErrorAction SilentlyCo
 # DNS nur für die Laborzone: Namen auf .kopernikus-lab.lokal fragt Windows bei bind9 (10.20.30.2) nach, alles andere bleibt unverändert
 if (-not (Get-DnsClientNrptRule -ErrorAction SilentlyContinue | Where-Object { $_.Namespace -contains ".kopernikus-lab.lokal" })) {
     Add-DnsClientNrptRule -Namespace ".kopernikus-lab.lokal" -NameServers "10.20.30.2" | Out-Null
-    Write-Host "DNS-Regel .kopernikus-lab.lokal -> 10.20.30.2 gesetzt (Rückbau: Get-DnsClientNrptRule | Remove-DnsClientNrptRule)"
+    Write-Host "DNS-Regel .kopernikus-lab.lokal -> 10.20.30.2 gesetzt (Rückbau: Get-DnsClientNrptRule | Where-Object { `$_.Namespace -contains '.kopernikus-lab.lokal' } | Remove-DnsClientNrptRule)"
 }
 # Windows stuft ein neues Netz als "öffentlich" ein; für Ping und SMB-Tests ggf. auf privat stellen
 Set-NetConnectionProfile -InterfaceAlias $ifAlias -NetworkCategory Private -ErrorAction SilentlyContinue
@@ -52,6 +52,9 @@ Set-NetConnectionProfile -InterfaceAlias $ifAlias -NetworkCategory Private -Erro
 function New-LabVm {
     param([string]$Name, [int]$Cpu, [long]$StartMem, [long]$MaxMem, [long]$DiskBytes, [string[]]$Switches, [string]$Label)
     if (Get-VM -Name $Name -ErrorAction SilentlyContinue) { Write-Host "VM $Name existiert bereits"; return }
+    # Werte vor New-VM prüfen: scheitert erst Set-VMProcessor oder Set-VMMemory, bleibt eine halbfertige VM zurück
+    if ($StartMem -gt $MaxMem) { throw "VM ${Name}: Startspeicher ($StartMem Byte) ist größer als das Maximum ($MaxMem Byte)." }
+    if ($Cpu -gt [Environment]::ProcessorCount) { throw "VM ${Name}: $Cpu Prozessoren verlangt, der PC hat $([Environment]::ProcessorCount)." }
     $vhd = Join-Path $VmRoot "$Name.vhdx"
     New-VM -Name $Name -Generation 2 -MemoryStartupBytes $StartMem -NewVHDPath $vhd -NewVHDSizeBytes $DiskBytes -SwitchName $Switches[0] -Path $VmRoot | Out-Null
     for ($i = 1; $i -lt $Switches.Count; $i++) { Add-VMNetworkAdapter -VMName $Name -SwitchName $Switches[$i] }

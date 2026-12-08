@@ -56,6 +56,19 @@ Hinweise aus dem Test im Nachbau:
 - Aus den Zonen und aus dem Client-Netz führt kein Weg ins Internet. Pi-hole hat deshalb keine Blocklisten, und Client-VMs brauchen für die Paketinstallation vorübergehend einen zweiten Adapter.
 - FTP läuft nur im Passivmodus (Ports 21100 bis 21110).
 
+## Sicherung und Wiederherstellung
+
+`sudo bash scripts/backup.sh` sichert die Datenbanken (mit Konten und Rechten) und acht Volumes nach `backups/`, `sudo bash scripts/restore.sh backups/backup-<Zeitstempel>` spielt einen Stand zurück. Vor der Rückfrage prüft `restore.sh` die Archive und die Anmeldung als root an der laufenden Datenbank und bricht ab, bevor etwas verändert ist. Läuft `db` nicht (zum Beispiel nach `docker compose down -v`), vorher `sudo docker compose up -d db` und etwa eine Minute warten.
+
+Die `.env` ist nicht Teil der Sicherung und muss die vom Zeitpunkt der Sicherung sein: Der Dump enthält die Konten der Datenbank mit den damaligen Kennwörtern, sie gelten nach der Wiederherstellung sofort. Mit einer neu erzeugten `.env` (neuer Lauf von `setup.sh` ohne vorhandene `.env`) passen die Kennwörter nicht, und die Dienste kommen nicht mehr an die Datenbank. Die `.env` deshalb getrennt aufbewahren (Passwortmanager).
+
+## Bekannte Risiken
+
+Für ein abgeschlossenes Übungslabor hingenommen, nicht für ein Netz mit fremden Geräten:
+
+- Portainer hat den Docker-Socket schreibbar eingebunden und ist unverschlüsselt (HTTP) erreichbar. Wer Portainer bedient, steuert alle Container der Firewall-VM. Die einzige Sperre ist die Absenderadresse in Caddy (`docker.kopernikus-lab.lokal` nur von 192.168.10.11 bis .13 und aus 10.20.0.0/16).
+- Die Erstkonten von Kuma, Nextcloud und Portainer legt an, wer die Seite zuerst aufruft. Deshalb direkt nach dem Start des Stacks anlegen.
+
 ## Dateien
 
 - `compose.yml` – Netze (Zonen), Dienste, Volumes

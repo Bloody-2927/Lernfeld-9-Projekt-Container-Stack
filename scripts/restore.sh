@@ -2,6 +2,8 @@
 # Wiederherstellung aus einer Sicherung von scripts/backup.sh. STATUS: am 08.12.2026 im Nachbau mit Markerdaten geprüft, auch auf leere Volumes.
 # Aufruf im Repo-Ordner: bash scripts/restore.sh backups/backup-JJJJMMTT-HHMMSS
 # Achtung: überschreibt die Daten der Volumes und der Datenbank. Der Stack wird dafür gestoppt.
+# Die .env muss die vom Zeitpunkt der Sicherung sein: der Dump enthält die Konten der Datenbank mit den damaligen Kennwörtern.
+# Mit einer neu erzeugten .env (setup.sh) passen die Kennwörter nach der Wiederherstellung nicht mehr.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SRC="${1:?Aufruf: bash scripts/restore.sh <Sicherungsordner>}"
@@ -15,6 +17,12 @@ for f in "$SRC"/*.tar.gz; do
   gzip -t "$f" 2>/dev/null || { echo "FEHLER: $f ist nicht lesbar (beschädigt oder abgeschnitten). Nichts wurde verändert."; exit 1; }
 done
 
+# Anmeldung als root vor jeder Änderung prüfen: ein falsches Kennwort fiele sonst erst auf, wenn die Volumes schon überschrieben sind.
+# Läuft db nicht, wird abgebrochen und nicht gestartet: vor der Rückfrage ändert das Skript nichts.
+# </dev/null: sonst liest 'docker compose exec' die Antwort auf die Rückfrage weg, wenn sie per Pipe kommt (echo ja | ...).
+[ -n "$(docker compose ps --status running -q db)" ] || { echo "FEHLER: Dienst db läuft nicht, die Anmeldung an der Datenbank lässt sich nicht prüfen. Zuerst 'docker compose up -d db', etwa eine Minute warten, dann erneut aufrufen. Nichts wurde verändert."; exit 1; }
+docker compose exec -T -e MYSQL_PWD="${MARIADB_ROOT_PASSWORD}" db mariadb -uroot -e 'SELECT 1' </dev/null >/dev/null 2>&1 || { echo "FEHLER: Anmeldung als root an der Datenbank mit dem Kennwort aus .env gelingt nicht (falsche .env, oder db startet noch). Nichts wurde verändert."; exit 1; }
+
 read -r -p "Daten in den Volumes und der Datenbank werden überschrieben. Fortfahren? (ja/nein) " a
 [ "$a" = "ja" ] || { echo "Abgebrochen."; exit 1; }
 
@@ -26,7 +34,20 @@ for v in ftp-data smb-data kuma-data nextcloud-data grafana-data portainer-data 
 done
 
 docker compose up -d db
-until docker compose exec -T db healthcheck.sh --connect --innodb_initialized >/dev/null 2>&1; do sleep 2; done
-docker compose exec -T -e MYSQL_PWD="${MARIADB_ROOT_PASSWORD}" db mariadb -uroot < "$SRC/db.sql"
+n=0
+# Warten mit der root-Anmeldung statt mit healthcheck.sh: das Healthcheck-Konto kann nach einer früheren Wiederherstellung nicht mehr passen (siehe unten)
+until docker compose exec -T -e MYSQL_PWD="${MARIADB_ROOT_PASSWORD}" db mariadb -uroot -e 'SELECT 1' >/dev/null 2>&1; do
+  n=$((n + 1))
+  [ "$n" -le 60 ] || { echo "FEHLER: db ist nach 60 Versuchen (rund 2 Minuten) nicht bereit, siehe 'docker compose logs db'. Die Volumes sind zurückgespielt, die Datenbank noch nicht; die übrigen Dienste bleiben gestoppt."; exit 1; }
+  sleep 2
+done
+# Der Dump enthält die Konten (Systemdatenbank mysql). FLUSH PRIVILEGES setzt sie sofort in Kraft, nicht erst beim nächsten Neustart von db.
+{ cat "$SRC/db.sql"; echo 'FLUSH PRIVILEGES;'; } | docker compose exec -T -e MYSQL_PWD="${MARIADB_ROOT_PASSWORD}" db mariadb -uroot
+# Ab hier gelten die Kennwörter aus der Sicherung. Das Kennwort des Healthcheck-Kontos steht aber in db-data (.my-healthcheck.cnf) und
+# nicht in der Sicherung: nach einer Wiederherstellung auf ein neues Volume passte es nicht mehr, db würde nach dem nächsten Neustart unhealthy.
+docker compose exec -T -e MYSQL_PWD="${MARIADB_ROOT_PASSWORD}" db sh -c '
+  pw=$(sed -n "s/^password=//p" /var/lib/mysql/.my-healthcheck.cnf)
+  for h in 127.0.0.1 ::1 localhost; do printf "ALTER USER healthcheck@\047%s\047 IDENTIFIED BY \047%s\047;\n" "$h" "$pw"; done | mariadb -uroot' \
+  || { echo "FEHLER: Anmeldung als root mit dem Kennwort aus .env gelingt nach dem Einspielen nicht mehr: die .env stammt nicht vom Zeitpunkt der Sicherung. Die übrigen Dienste bleiben gestoppt. Die .env von damals einsetzen und erneut aufrufen."; exit 1; }
 docker compose up -d
 echo "Wiederherstellung abgeschlossen. Danach: bash tests/run-tests.sh"
