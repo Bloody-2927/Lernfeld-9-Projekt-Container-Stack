@@ -86,7 +86,7 @@ if [ ! -f .env ]; then
   if [ -n "${SUDO_USER:-}" ]; then
     chown "${SUDO_USER}" .env
   fi
-  echo ".env mit Zufallskennwörtern erzeugt (chmod 600). Nicht ins Repo, nicht in Notizen."
+  echo ".env mit Zufallskennwörtern erzeugt (chmod 600), LAB_ADMIN_PASSWORD bleibt der öffentliche Laborwert. Nicht ins Repo, nicht in Notizen."
 fi
 if grep -q 'CHANGE_ME' .env; then
   echo "FEHLER: .env enthält noch CHANGE_ME. Werte ersetzen, dann erneut starten."

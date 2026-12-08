@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Erstkonten der Weboberflächen: Benutzer admin, Kennwort LAB_ADMIN_PASSWORD aus .env (Laborwert, siehe README "Bekannte Risiken").
 # Aufruf im Repo-Ordner nach 'docker compose up -d --build': bash scripts/erstkonten.sh
-# Nextcloud und Portainer legen ihr Konto beim ersten Start mit leerem Volume selbst an (compose.yml); hier wird darauf gewartet und der Stand gemeldet.
+# Nextcloud und Portainer legen ihr Konto beim ersten Start mit leerem Volume selbst an (compose.yml); hier wird auf Nextcloud gewartet und der Stand gemeldet.
 # Uptime Kuma 1.x kennt dafür keine Umgebungsvariable: das Konto entsteht über die eigene Socket-Schnittstelle.
 # Vorhandene Konten bleiben unverändert, ein zweiter Aufruf ändert nichts.
 set -uo pipefail
@@ -20,6 +20,7 @@ for _ in $(seq 1 30); do
     const pw = require("fs").readFileSync(0, "utf8").trim();
     const s = require("socket.io-client")("http://127.0.0.1:3001", { transports: ["websocket"] });
     s.on("connect_error", () => process.exit(3));
+    setTimeout(() => process.exit(3), 10000);
     s.on("connect", () => s.emit("needSetup", (need) => {
       if (!need) { console.log("Konto vorhanden, nichts geändert"); process.exit(0); }
       s.emit("setup", "admin", pw, (r) => { console.log(r.ok ? "Konto admin angelegt" : "FEHLER: " + r.msg); process.exit(r.ok ? 0 : 1); });
@@ -35,7 +36,7 @@ echo "== Nextcloud"
 # Die Installation beim ersten Start dauert ein bis zwei Minuten: bis zu 5 Minuten warten
 for _ in $(seq 1 60); do
   nc=$(docker compose exec -T nextcloud curl -s --max-time 5 http://127.0.0.1/status.php 2>/dev/null)
-  echo "$nc" | grep -q '"installed":true' && break
+  [ -n "$nc" ] && break   # Apache antwortet erst nach dem Installationsversuch: die erste Antwort ist endgültig
   sleep 5
 done
 if echo "$nc" | grep -q '"installed":true'; then echo "  eingerichtet"; else
@@ -45,7 +46,7 @@ fi
 echo "== Portainer"
 # wget endet mit 0 bei HTTP 204 (Admin-Konto existiert), sonst mit einem Fehler (404 = kein Konto)
 if docker compose exec -T portainer wget -q -O /dev/null http://127.0.0.1:9000/api/users/admin/check 2>/dev/null; then echo "  Konto vorhanden"; else
-  echo "  FEHLER: kein Admin-Konto. Es entsteht nur beim ersten Start mit leerem Volume; sonst 'docker restart lf9-portainer' und sofort von Hand anlegen."; RC=1
+  echo "  FEHLER: kein Admin-Konto. 'docker compose up -d --force-recreate portainer' legt es an, solange keines besteht."; RC=1
 fi
 
 exit $RC

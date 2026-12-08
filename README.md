@@ -29,9 +29,9 @@ Stand 08.12.2026. Geprüft wurde auf zwei Wegen: direkt auf Docker Desktop (ohne
 | `scripts/windows/01-hyperv-setup.ps1`, `scripts/windows/map-shares.cmd` | **nicht ausgeführt**, nur Parser und Durchsicht. Erste Ausführung in der echten Umgebung |
 | Echte Firewall-VM (Hyper-V oder VirtualBox), Windows-PC und Client-VM als Clients | **steht aus** |
 
-**Erstkonten (automatisch):** Uptime Kuma, Nextcloud und Portainer bekommen bei jedem frischen Aufbau (leere Volumes) das Konto `admin` mit dem Laborkennwort `Labor-2026-LF9` (`LAB_ADMIN_PASSWORD` in `.env`, siehe „Bekannte Risiken“). Nextcloud (Datenbank 10.20.50.2) und Portainer legen es beim ersten Start selbst an, Kuma über `bash scripts/erstkonten.sh` nach `docker compose up -d --build`. Das Skript wartet auf alle drei Dienste, meldet den Stand und ändert vorhandene Konten nicht. Fehlt `LAB_ADMIN_PASSWORD` in einer älteren `.env`, die Zeile aus `.env.example` übernehmen, sonst startet der Stack nicht.
+**Erstkonten (automatisch):** Uptime Kuma, Nextcloud und Portainer bekommen bei jedem frischen Aufbau (leere Volumes) das Konto `admin` mit dem Laborkennwort `Labor-2026-LF9` (`LAB_ADMIN_PASSWORD` in `.env`, siehe „Bekannte Risiken“). Nextcloud (Datenbank 10.20.50.2) und Portainer legen es beim ersten Start selbst an, Kuma über `bash scripts/erstkonten.sh` nach `docker compose up -d --build`. Das Skript wartet auf Kuma und Nextcloud, prüft Portainer, meldet den Stand und ändert vorhandene Konten nicht. Fehlt `LAB_ADMIN_PASSWORD` in einer älteren `.env`, die Zeile aus `.env.example` übernehmen, sonst startet der Stack nicht.
 
-**Von Hand einzurichten:** die Kuma-Monitore. Grafana braucht kein Erstkonto: Benutzer `admin`, Kennwort aus `.env` (`GRAFANA_ADMIN_PASSWORD`). Volumes, die vor dieser Fassung ohne Konto gestartet wurden, richtet die Automatik nicht nach: dort das Konto im Browser anlegen. Portainer sperrt die Ersteinrichtung in diesem Fall wenige Minuten nach dem Start: dann `sudo docker restart lf9-portainer` und das Konto sofort anlegen. Auf frischen Volumes tritt die Sperre nicht mehr auf.
+**Von Hand einzurichten:** die Kuma-Monitore. Grafana braucht kein Erstkonto: Benutzer `admin`, Kennwort aus `.env` (`GRAFANA_ADMIN_PASSWORD`). Ein Nextcloud-Volume, das vor dieser Fassung ohne Konto gestartet wurde, richtet die Automatik nicht nach: dort das Konto im Browser anlegen. Portainer legt `admin` bei jedem Start an, solange noch kein Admin-Konto besteht, auch auf einem älteren Volume (geprüft mit 2.45.3).
 
 ## Lokaler Test (Docker Desktop, ohne VM)
 
@@ -94,7 +94,7 @@ Grenzen:
 1. Debian-12-Netinst-ISO herunterladen (amd64).
 2. Hyper-V: PowerShell **als Administrator**, `scripts\windows\01-hyperv-setup.ps1 -IsoPath <ISO> [-WithClients]` (Switch `labnet-intern`, Route 10.20.0.0/16, VM `lf9-fw`). VirtualBox: VM von Hand mit zwei Adaptern anlegen (NAT und internes Netz). Unter VirtualBox nicht getestet: `setup.sh` und `lab.nft` erwarten die Adapternamen `eth0` und `eth1`; heißen sie anders (zum Beispiel `enp0s3`), bricht `setup.sh` ab.
 3. Debian installieren (nur SSH-Server und Systemwerkzeuge). `eth0` = DHCP (Default Switch), `eth1` = 192.168.10.1/24 statisch.
-4. In der VM: `sudo apt-get install -y git`, Repo klonen, `sudo ./setup.sh` (installiert Docker und nftables, legt `.env` mit Zufallswerten an, falls sie fehlt), dann `sudo docker compose up -d --build`, `sudo bash scripts/erstkonten.sh` und `sudo bash tests/run-tests.sh`. In der VM brauchen alle Docker-Befehle `sudo`.
+4. In der VM: `sudo apt-get install -y git`, Repo klonen, `sudo ./setup.sh` (installiert Docker und nftables, legt `.env` mit Zufallswerten an, falls sie fehlt; `LAB_ADMIN_PASSWORD` bleibt der Laborwert), dann `sudo docker compose up -d --build`, `sudo bash scripts/erstkonten.sh` und `sudo bash tests/run-tests.sh`. In der VM brauchen alle Docker-Befehle `sudo`.
 5. Machbarkeitstest 1.0: vom PC `ping 192.168.10.1` und TCP-Zugriff auf einen Container (z. B. `curl http://10.20.20.4`).
 
 Hinweise aus dem Test im Nachbau:
@@ -114,7 +114,7 @@ Die `.env` ist nicht Teil der Sicherung und muss die vom Zeitpunkt der Sicherung
 Für ein abgeschlossenes Übungslabor hingenommen, nicht für ein Netz mit fremden Geräten:
 
 - Portainer hat den Docker-Socket schreibbar eingebunden und ist unverschlüsselt (HTTP) erreichbar. Wer Portainer bedient, steuert alle Container der Firewall-VM. Die einzige Sperre ist die Absenderadresse in Caddy (`docker.kopernikus-lab.lokal` nur von 192.168.10.11 bis .13 und aus 10.20.0.0/16).
-- Die Web-Konten `admin` von Kuma, Nextcloud und Portainer haben ein gemeinsames Standardkennwort, das in diesem öffentlichen Repository steht (`LAB_ADMIN_PASSWORD`). Das ist nur in einer abgeschlossenen Übungsumgebung vertretbar: vor jedem anderen Einsatz in `.env` ändern, und zwar vor dem ersten Start, denn bestehende Konten übernehmen eine spätere Änderung nicht.
+- Die Web-Konten `admin` von Kuma, Nextcloud und Portainer haben ein gemeinsames Standardkennwort, das in diesem öffentlichen Repository steht (`LAB_ADMIN_PASSWORD`). Das ist nur in einer abgeschlossenen Übungsumgebung vertretbar: vor jedem anderen Einsatz in `.env` ändern, und zwar vor dem ersten Start, denn bestehende Konten übernehmen eine spätere Änderung nicht. Bei Nextcloud steht es zusätzlich als Umgebungsvariable im Container (`docker inspect`, Portainer). Der Stack darf deshalb nie aus einem fremden Netz oder dem Internet erreichbar sein: wer Portainer erreicht, steuert den Docker-Host.
 - Bis `scripts/erstkonten.sh` gelaufen ist, legt das Kuma-Konto an, wer die Seite zuerst aufruft. Deshalb das Skript direkt nach dem Start des Stacks aufrufen.
 
 ## Dateien
