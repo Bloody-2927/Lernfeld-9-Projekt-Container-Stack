@@ -8,8 +8,9 @@ RUN apt-get update \
  && rm -f /etc/ssh/ssh_host_*_key* \
  && mkdir -p /run/sshd \
  && useradd -m -s /bin/bash labor \
- && printf 'PermitRootLogin no\nPasswordAuthentication yes\nAllowUsers labor\n' > /etc/ssh/sshd_config.d/labor.conf
+ && printf 'PermitRootLogin no\nPasswordAuthentication yes\nAllowUsers labor\nAllowTcpForwarding no\nX11Forwarding no\nPermitTunnel no\n' > /etc/ssh/sshd_config.d/labor.conf
 
 EXPOSE 22
 # Host-Schlüssel und Kennwort entstehen erst beim Start, nichts davon liegt im Image
-CMD ["sh", "-c", "ssh-keygen -A && echo \"labor:$SSH_LABOR_PASSWORD\" | chpasswd && exec /usr/sbin/sshd -D -e"]
+# Der Vorlagenwert CHANGE_ME steht im öffentlichen Repo und wird nicht als Kennwort angenommen
+CMD ["sh", "-c", "[ \"$SSH_LABOR_PASSWORD\" != CHANGE_ME ] || { echo 'FEHLER: SSH_LABOR_PASSWORD in .env steht noch auf CHANGE_ME'; exit 1; }; ssh-keygen -A && printf 'labor:%s\n' \"$SSH_LABOR_PASSWORD\" | chpasswd && exec /usr/sbin/sshd -D -e"]

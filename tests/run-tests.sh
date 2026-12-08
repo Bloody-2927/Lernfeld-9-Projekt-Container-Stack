@@ -16,7 +16,8 @@ docker compose --profile test up -d client >/dev/null 2>&1 || { echo "FEHLER: Te
 PASS=0; FAIL=0; OFFEN=0
 c() { docker compose exec -T client "$@"; }
 ok()   { echo "  [OK]   $1"; PASS=$((PASS+1)); }
-fail() { echo "  [FEHLER] $1"; [ -n "${2:-}" ] && echo "           $2" | head -3; FAIL=$((FAIL+1)); }
+# Ausgaben von SHOW GRANTS enthalten Kennwort-Hashes: vor der Anzeige entfernen
+fail() { echo "  [FEHLER] $1"; [ -n "${2:-}" ] && echo "           $2" | head -3 | sed -E "s/IDENTIFIED BY PASSWORD '[^']*'/IDENTIFIED BY PASSWORD '<entfernt>'/"; FAIL=$((FAIL+1)); }
 offen() { echo "  [OFFEN]  $1"; OFFEN=$((OFFEN+1)); }
 expect_eq() { [ "$2" = "$3" ] && ok "$1" || fail "$1" "erwartet '$3', erhalten '$2'"; }
 expect_has() { echo "$2" | grep -q -- "$3" && ok "$1" || fail "$1" "erwartet Teilstring '$3' in: $2"; }
