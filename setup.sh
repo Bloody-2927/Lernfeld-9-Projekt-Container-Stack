@@ -64,6 +64,8 @@ Requires=nftables.service
 EOF
 systemctl daemon-reload
 systemctl enable --now nftables
+# Läuft der Dienst schon (zweiter Lauf), lädt erst reload die geänderten Regeln: /etc/nftables.conf bindet lab.nft per include ein
+systemctl reload nftables
 systemctl restart docker
 
 echo "== Zeit (chrony)"

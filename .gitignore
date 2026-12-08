@@ -6,3 +6,7 @@ backups/
 *.log
 *.vhdx
 *.iso
+# von Homepage beim Start erzeugt
+homepage/config/custom.css
+homepage/config/custom.js
+homepage/config/proxmox.yaml

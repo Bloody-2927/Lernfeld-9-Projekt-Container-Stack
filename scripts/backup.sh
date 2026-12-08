@@ -17,7 +17,7 @@ mkdir -p "$TMP"
 trap 'rm -rf "$TMP"' EXIT
 
 # Datenbanken konsistent per Dump, inklusive Benutzer und Rechte (mysql-Systemdatenbank), nicht per Dateikopie.
-# Das Kennwort geht über die Umgebung des Containers, nicht über die Kommandozeile.
+# Das Kennwort steht im Aufruf von 'docker compose exec' und ist während des Laufs in der Prozessliste des Hosts sichtbar (im Labor hingenommen).
 docker compose exec -T -e MYSQL_PWD="${MARIADB_ROOT_PASSWORD}" db mariadb-dump -uroot --single-transaction --all-databases --routines --events > "$TMP/db.sql"
 [ -s "$TMP/db.sql" ] || { echo "FEHLER: Datenbank-Dump ist leer, Sicherung abgebrochen."; exit 1; }
 
@@ -33,5 +33,5 @@ done
 mv "$TMP" "$DEST"
 trap - EXIT
 # nur die letzten $KEEP Stände behalten, nur Ordner mit dem eigenen Namensmuster
-ls -1dt "$BASE"/backup-*/ 2>/dev/null | tail -n +$((KEEP + 1)) | xargs -r rm -rf
+ls -1dt "$BASE"/backup-*/ 2>/dev/null | tail -n +$((KEEP + 1)) | while IFS= read -r d; do rm -rf "$d"; done
 echo "Sicherung abgelegt in $DEST"

@@ -46,7 +46,8 @@
       <tr><th>Von</th><th>Nach</th><th>Ergebnis</th></tr>
       <tr><td>Clients</td><td>DNS, Web (80), FTP, SMB, Monitoring</td><td class="ok">erlaubt</td></tr>
       <tr><td>Clients</td><td>Datenbank (Zone 50)</td><td class="no">abgelehnt (Reject)</td></tr>
-      <tr><td>Web-Zone</td><td>Datenbank (3306)</td><td class="ok">nur nginx und Nextcloud</td></tr>
+      <tr><td>Web-Zone</td><td>Datenbank (3306)</td><td class="ok">nur nginx, Nextcloud und Adminer</td></tr>
+      <tr><td>Uptime Kuma (Zone 30)</td><td>Datenbank (3306)</td><td class="ok">nur Port-Test</td></tr>
       <tr><td>Server-Zone</td><td>andere Server-Zone</td><td class="no">verworfen (Drop), mit Log</td></tr>
       <tr><td>Windows-PC</td><td>dieses Intranet</td><td class="no">403 (nur Client-VMs)</td></tr>
     </table>

@@ -9,6 +9,12 @@ SRC="${1:?Aufruf: bash scripts/restore.sh <Sicherungsordner>}"
 [ -f .env ] || { echo "FEHLER: .env fehlt. Sie ist nicht Teil der Sicherung (Kennwörter); aus dem Passwortmanager oder einer anderen Kopie einsetzen."; exit 1; }
 set -a; . ./.env; set +a
 
+# Archive vor jeder Änderung auf Lesbarkeit prüfen: ein beschädigtes Archiv fiele sonst erst nach dem Leeren des Volumes auf
+for f in "$SRC"/*.tar.gz; do
+  [ -f "$f" ] || continue
+  gzip -t "$f" 2>/dev/null || { echo "FEHLER: $f ist nicht lesbar (beschädigt oder abgeschnitten). Nichts wurde verändert."; exit 1; }
+done
+
 read -r -p "Daten in den Volumes und der Datenbank werden überschrieben. Fortfahren? (ja/nein) " a
 [ "$a" = "ja" ] || { echo "Abgebrochen."; exit 1; }
 

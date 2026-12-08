@@ -63,8 +63,9 @@ expect_eq "user1: falsches Passwort abgelehnt (530, curl-Exitcode 67)" "$rc" "67
 # Erst die Anmeldung und den eigenen Bereich prüfen, sonst würde jeder Verbindungsfehler als "VERWEIGERT" gelten
 out=$(c lftp -u "user1,${FTP_USER1_PASSWORD}" -e "ls; cd ../user2 && echo ERREICHT || echo VERWEIGERT; bye" ftp.kopernikus-lab.lokal 2>&1 | tr -d '\r')
 expect_has "user1: Anmeldung ok, eigener Bereich zeigt t1.txt" "$out" "t1.txt"
-expect_has "user1 erreicht Verzeichnis von user2 nicht (Server meldet 550)" "$out" "550"
-if echo "$out" | grep -q "ERREICHT"; then fail "user1 darf nicht in das Verzeichnis von user2 wechseln" "$out"; else ok "user1: kein Wechsel zu user2"; fi
+expect_has "user1 erreicht Verzeichnis von user2 nicht (Server meldet 550)" "$out" "^cd: Access failed: 550"
+# Nur bestanden, wenn die Anmeldung gelang (t1.txt gelistet) und der Wechsel abgelehnt wurde
+if echo "$out" | grep -q "t1.txt" && echo "$out" | grep -qx "VERWEIGERT"; then ok "user1: kein Wechsel zu user2"; else fail "user1 darf nicht in das Verzeichnis von user2 wechseln" "$out"; fi
 
 echo "== T-05 SMB"
 expect_has "pub: anonym lesen" "$(c smbclient //files.kopernikus-lab.lokal/pub -N -m SMB3 -c ls 2>&1)" "README.txt"
@@ -80,7 +81,8 @@ expect_has "root von fremder Adresse abgewiesen (1130)" "$(c mariadb -h10.20.50.
 grants=$(docker compose exec -T db mariadb -uroot -p"${MARIADB_ROOT_PASSWORD}" -N -e "SHOW GRANTS FOR 'web'@'10.20.20.4'" 2>&1)
 # Die Init-Skripte laufen nur bei leerem Datenvolume: Ein altes Volume mit ALL-Recht würde nur an dieser genauen Prüfung auffallen
 expect_has "web: nur SELECT, INSERT, UPDATE, DELETE auf webapp.*" "$grants" 'SELECT, INSERT, UPDATE, DELETE ON `webapp`'
-if echo "$grants" | grep -q "ALL PRIVILEGES"; then fail "web: darf kein ALL PRIVILEGES haben" "$grants"; else ok "web: kein ALL PRIVILEGES"; fi
+# Nur bestanden, wenn SHOW GRANTS wirklich Grants geliefert hat: auch eine Fehlermeldung enthält kein "ALL PRIVILEGES"
+if echo "$grants" | grep -q "^GRANT " && ! echo "$grants" | grep -q "ALL PRIVILEGES"; then ok "web: kein ALL PRIVILEGES"; else fail "web: darf kein ALL PRIVILEGES haben" "$grants"; fi
 roots=$(docker compose exec -T db mariadb -uroot -p"${MARIADB_ROOT_PASSWORD}" -N -e "SELECT host FROM mysql.user WHERE user='root'" 2>&1 | sort -u | tr '\n' ' ')
 expect_eq "root nur auf localhost" "$(echo $roots)" "localhost"
 
@@ -95,7 +97,7 @@ expect_has "Caddy leitet dbadmin an Adminer" "$(c curl -s --max-time 8 -H 'Host:
 expect_has "Caddy: unbekannter Name liefert Kennung" "$(c curl -s --max-time 8 http://10.20.20.2/)" "Heiner-IT Systems"
 agrants=$(docker compose exec -T db mariadb -uroot -p"${MARIADB_ROOT_PASSWORD}" -N -e "SHOW GRANTS FOR 'adminer'@'10.20.20.6'" 2>&1)
 expect_has "Adminer-Konto: nur Datenänderung auf webapp, Quelle 10.20.20.6" "$agrants" 'SELECT, INSERT, UPDATE, DELETE ON `webapp`'
-if echo "$agrants" | grep -q "ALL PRIVILEGES"; then fail "Adminer-Konto: darf kein ALL PRIVILEGES haben" "$agrants"; else ok "Adminer-Konto: kein ALL PRIVILEGES"; fi
+if echo "$agrants" | grep -q "^GRANT " && ! echo "$agrants" | grep -q "ALL PRIVILEGES"; then ok "Adminer-Konto: kein ALL PRIVILEGES"; else fail "Adminer-Konto: darf kein ALL PRIVILEGES haben" "$agrants"; fi
 
 echo "== T-17 Pi-hole (DNS-Filter)"
 expect_has "Pi-hole beantwortet DNS (pi.hole)" "$(c dig +short +time=3 +tries=2 @10.20.20.3 pi.hole | tr -d '\r')" "10.20.20"
@@ -112,10 +114,15 @@ expect_has "Loki hat Logs von lf9-web (über Promtail)" "$labels" "lf9-web"
 
 echo "== T-19 Portal und Docker-Oberfläche"
 expect_has "Homepage zeigt das Portal" "$(c curl -s --max-time 8 -H 'Host: portal.kopernikus-lab.lokal' http://10.20.30.8:3000/)" "Heiner"
-expect_has "Portainer antwortet (Version oder Hinweis auf die Ersteinrichtung)" "$(c curl -s --max-time 8 http://10.20.30.9:9000/api/system/status)" "Version\|initialization"
+expect_has "Portainer antwortet (Version oder Hinweis auf die Ersteinrichtung)" "$(c curl -s -w ' HTTP %{http_code}' --max-time 8 http://10.20.30.9:9000/api/system/status | tr -d '\r\n')" "\(Version\|initialization\).* HTTP [1-4][0-9][0-9]$"
 # 204 = Admin-Konto existiert, 404 = noch keines (Erstkonto sofort anlegen, Portainer sperrt sich sonst nach wenigen Minuten)
+# 000 (nicht erreichbar) und 5xx sind Fehler, kein offener Handschritt
 pa=$(c curl -s -o /dev/null -w '%{http_code}' --max-time 8 http://10.20.30.9:9000/api/users/admin/check)
-if [ "$pa" = "204" ]; then ok "Portainer: Admin-Konto angelegt"; else offen "Portainer: Admin-Konto noch nicht angelegt (HTTP $pa)"; fi
+case "$pa" in
+  204) ok "Portainer: Admin-Konto angelegt" ;;
+  000|5??) fail "Portainer: Abfrage des Admin-Kontos fehlgeschlagen (HTTP $pa)" ;;
+  *) offen "Portainer: Admin-Konto noch nicht angelegt (HTTP $pa)" ;;
+esac
 
 echo
 echo "Ergebnis: $PASS bestanden, $FAIL fehlgeschlagen, $OFFEN offen (manuelle Erstkonten, zählen nicht als Fehler)"

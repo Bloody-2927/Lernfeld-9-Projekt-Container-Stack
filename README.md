@@ -27,7 +27,7 @@ Stand 08.12.2026. Geprüft wurde auf zwei Wegen: direkt auf Docker Desktop (ohne
 | `scripts/windows/01-hyperv-setup.ps1`, `scripts/windows/map-shares.cmd` | **nicht ausgeführt**, nur Parser und Durchsicht. Erste Ausführung in der echten Umgebung |
 | Echte Firewall-VM (Hyper-V oder VirtualBox), Windows-PC und Client-VM als Clients | **steht aus** |
 
-**Von Hand einzurichten:** Erstkonten für Kuma, Nextcloud (Datenbank 10.20.50.2), Portainer und Grafana, dazu die Kuma-Monitore. Portainer sperrt die Ersteinrichtung wenige Minuten nach dem Start: dann `sudo docker restart lf9-portainer` und das Konto sofort anlegen.
+**Von Hand einzurichten:** Erstkonten für Kuma, Nextcloud (Datenbank 10.20.50.2) und Portainer, dazu die Kuma-Monitore. Grafana braucht kein Erstkonto: Benutzer `admin`, Kennwort aus `.env` (`GRAFANA_ADMIN_PASSWORD`). Portainer sperrt die Ersteinrichtung wenige Minuten nach dem Start: dann `sudo docker restart lf9-portainer` und das Konto sofort anlegen.
 
 ## Lokaler Test (Docker Desktop, ohne VM)
 
@@ -59,10 +59,9 @@ Hinweise aus dem Test im Nachbau:
 ## Dateien
 
 - `compose.yml` – Netze (Zonen), Dienste, Volumes
-- `bind9/`, `web/`, `ftp/`, `smb/`, `db/`, `client/` – Konfiguration je Dienst
+- `bind9/`, `web/`, `ftp/`, `smb/`, `db/`, `caddy/`, `logging/`, `homepage/`, `client/` – Konfiguration je Dienst
 - `nftables/lab.nft` – Regelwerk der Firewall-VM
 - `scripts/` – Backup und Wiederherstellung (backup.sh, restore.sh), Hyper-V-Einrichtung, Mapping-Skript für Windows
-- Netzwerkdokumentation: Vault, `02 Projekt/LF9 Übungslabor/05P Dokumentation/Netzwerkdokumentation LF9.md`
 - `tests/run-tests.sh` – automatisierte Tests
 
 Keine Passwörter im Repository: `.env` ist in `.gitignore`, Vorlage ist `.env.example`.
