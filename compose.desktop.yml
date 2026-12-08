@@ -1,0 +1,67 @@
+# Zusatzdatei nur für Docker Desktop: Browser und SSH am eigenen PC.
+# Greift nur, wenn sie ausdrücklich angegeben wird:
+#   docker compose -f compose.yml -f compose.desktop.yml up -d --build
+# Alle Ports hängen ausschließlich an 127.0.0.1. Gehört nicht zum Aufbau in der Firewall-VM
+# und zählt nicht zu den 15 Diensten; die Firewall (nftables/lab.nft) wird dabei nicht durchlaufen.
+
+configs:
+  # Ersetzt im Container nur /etc/nginx/nginx.conf: bindet web/conf.d unverändert ein und ergänzt je Seite einen Port.
+  # Port 80 wird nicht veröffentlicht, sonst wäre intern.kopernikus-lab.lokal vom PC aus mit gesetztem Host-Kopf
+  # erreichbar (Absender wäre das Docker-Gateway 10.20.20.1). Die Sperre von "intern" bleibt so bestehen;
+  # die Seite ist aus der SSH-Sitzung (Labor-Inneres) abrufbar.
+  nginx-desktop:
+    content: |
+      events {}
+      http {
+        include /etc/nginx/mime.types;
+        include /etc/nginx/conf.d/*.conf;
+        server { listen 8081; root /usr/share/nginx/sites/www;  server_tokens off; }
+        server { listen 8082; root /usr/share/nginx/sites/web2; server_tokens off; }
+      }
+
+services:
+  web:
+    configs:
+      - source: nginx-desktop
+        target: /etc/nginx/nginx.conf
+    ports:
+      - "127.0.0.1:8081:8081"   # www
+      - "127.0.0.1:8082:8082"   # web2
+
+  homepage:
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: "portal.kopernikus-lab.lokal,10.20.30.8:3000,10.20.30.8,127.0.0.1:8083,localhost:8083"
+    ports:
+      - "127.0.0.1:8083:3000"
+
+  kuma:
+    ports:
+      - "127.0.0.1:3001:3001"
+
+  grafana:
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  # Sprung-Container: SSH-Zugang ins Labor, Werkzeuge des Test-Clients, kein Docker-Socket, keine Zusatzrechte
+  ssh:
+    build:
+      context: ./ssh
+      network: host
+    image: lf9-lab/ssh:1
+    container_name: lf9-ssh
+    restart: unless-stopped
+    environment:
+      SSH_LABOR_PASSWORD: ${SSH_LABOR_PASSWORD:?in .env setzen}
+    dns:
+      - 10.20.30.2
+    ports:
+      - "127.0.0.1:2222:22"
+    networks:
+      br-web:
+        ipv4_address: 10.20.20.251
+      br-infra:
+        ipv4_address: 10.20.30.251
+      br-files:
+        ipv4_address: 10.20.40.251
+      br-db:
+        ipv4_address: 10.20.50.251

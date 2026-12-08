@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Wiederherstellung aus einer Sicherung von scripts/backup.sh. STATUS: am 08.12.2026 im Nachbau mit Markerdaten geprüft, auch auf leere Volumes.
+# Wiederherstellung aus einer Sicherung von scripts/backup.sh. STATUS: am 08.12.2026 im Nachbau vollständig mit Markerdaten geprüft, danach Neustart von db; auf leere Volumes nur die frühere Fassung.
 # Aufruf im Repo-Ordner: bash scripts/restore.sh backups/backup-JJJJMMTT-HHMMSS
 # Achtung: überschreibt die Daten der Volumes und der Datenbank. Der Stack wird dafür gestoppt.
 # Die .env muss die vom Zeitpunkt der Sicherung sein: der Dump enthält die Konten der Datenbank mit den damaligen Kennwörtern.

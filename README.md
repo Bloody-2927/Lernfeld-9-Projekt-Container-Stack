@@ -23,7 +23,7 @@ Stand 08.12.2026. Geprüft wurde auf zwei Wegen: direkt auf Docker Desktop (ohne
 | 15 Dienste in `compose.yml` (bind9, nginx, vsftpd, Samba, MariaDB, Uptime Kuma, Caddy, Pi-hole, Nextcloud, Adminer, Grafana, Loki, Promtail, Homepage, Portainer) | gebaut, `tests/run-tests.sh` hat 59 Prüfungen. Frischer Stack: 57 bestanden, 0 fehlgeschlagen, 2 `[OFFEN]` (Erstkonten Nextcloud und Portainer fehlen noch). Mit beiden Erstkonten: 59 von 59 (Docker Desktop, 07.12.2026) |
 | `setup.sh` | im Nachbau am 07.12.2026 unverändert durchgelaufen (Rückgabewert 0; der erste Versuch brach an der Namensauflösung der Testumgebung ab, der zweite lief durch), nach einem Neustart kommen nftables und alle 15 Container von selbst hoch |
 | `nftables/lab.nft`, Routing zwischen den Zonen | im Nachbau geprüft: 113 von 113 Verbindungsproben wie erwartet (je accept-Regel mindestens ein Positivtest, je Zonenpaar ohne Regel ein Negativtest), dazu 69 Funktionsprüfungen vom Client-Netz über die Firewall (Namen, Caddy, FTP passiv, SMB, Datenbank, Kuma-Ziele, Logs). In der echten VM noch nicht geprüft; im Nachbau fehlen die Logzeilen `FW-REJECT`, `FW-DROP`, `FW-INPUT-DROP` im Kernel-Log (im Container nicht sichtbar) |
-| `scripts/backup.sh`, `scripts/restore.sh` | im Nachbau mit Markerdaten geprüft (Datenbank, FTP, SMB, Nextcloud, Pi-hole, Grafana), auch nach `docker compose down -v` |
+| `scripts/backup.sh`, `scripts/restore.sh` | am 08.12.2026 im Nachbau vollständig mit Markerdaten geprüft (Datenbank, FTP, SMB, Nextcloud, Pi-hole, Grafana), danach Neustart von `db`; nach `docker compose down -v` nur die frühere Fassung von `restore.sh` |
 | `scripts/windows/01-hyperv-setup.ps1`, `scripts/windows/map-shares.cmd` | **nicht ausgeführt**, nur Parser und Durchsicht. Erste Ausführung in der echten Umgebung |
 | Echte Firewall-VM (Hyper-V oder VirtualBox), Windows-PC und Client-VM als Clients | **steht aus** |
 
@@ -41,6 +41,46 @@ docker compose --profile test down -v    # zusätzlich Volumes löschen
 ```
 
 Der Test-Client (`--profile test`) hängt in allen Zonen. Firewall und Routing zwischen den Zonen gibt es lokal nicht.
+
+## Betrieb auf Docker Desktop (Browser und SSH am eigenen PC)
+
+Zusatzdatei `compose.desktop.yml`: veröffentlicht einige Weboberflächen und einen SSH-Sprung-Container am PC, auf dem Docker läuft. Sie greift nur, wenn sie ausdrücklich angegeben wird. Administratorrechte und Einträge in der hosts-Datei sind nicht nötig.
+
+```bash
+# einmalig: SSH_LABOR_PASSWORD in .env setzen (Vorlage .env.example), Image des Test-Clients bauen
+docker compose --profile test build client
+# Start
+docker compose -f compose.yml -f compose.desktop.yml up -d --build
+# Stopp (Daten bleiben in den Volumes)
+docker compose -f compose.yml -f compose.desktop.yml --profile test stop
+```
+
+| Adresse am PC | Dienst |
+|---|---|
+| http://127.0.0.1:8081/ | nginx, Website 1 (`www`), Minispiel unter `/spiel/` |
+| http://127.0.0.1:8082/ | nginx, Website 2 (`web2`) |
+| http://127.0.0.1:8083/ | Startportal (Homepage) |
+| http://127.0.0.1:3001/ | Uptime Kuma |
+| http://127.0.0.1:3000/ | Grafana (Benutzer `admin`, Kennwort `GRAFANA_ADMIN_PASSWORD` aus `.env`) |
+| `ssh -p 2222 labor@127.0.0.1` | Sprung-Container `lf9-ssh` (10.20.x.251 in jeder Zone, DNS über bind9) |
+
+SSH: `ssh -p 2222 labor@127.0.0.1` oder PuTTY mit Host `127.0.0.1`, Port `2222`, Benutzer `labor`. Das Kennwort steht in `.env` unter `SSH_LABOR_PASSWORD`. `labor` hat kein sudo, root kann sich nicht anmelden, der Container hat keinen Docker-Socket. Die Host-Schlüssel entstehen bei jedem neu angelegten Container neu; meldet ssh danach einen geänderten Schlüssel: `ssh-keygen -R "[127.0.0.1]:2222"`.
+
+Tests aus der SSH-Sitzung (Werkzeuge des Test-Clients: dig, curl, lftp, smbclient):
+
+```bash
+dig +short www.kopernikus-lab.lokal                                         # 10.20.20.4
+curl -s -o /dev/null -w '%{http_code}\n' http://intern.kopernikus-lab.lokal/   # 200 (Labor-Inneres)
+smbclient //files.kopernikus-lab.lokal/pub -N -m SMB3 -c ls                 # README.txt
+```
+
+Grenzen:
+
+- Alle Ports hängen nur an 127.0.0.1, von anderen Rechnern aus ist nichts erreichbar.
+- Die Firewall der Abgabe (`nftables/lab.nft`) wird dabei nicht durchlaufen: der Sprung-Container hängt wie der Test-Client in allen Zonen. Zonentrennung und Regelwerk zeigt nur die Firewall-VM.
+- `compose.desktop.yml` gehört nicht zum Aufbau in der Firewall-VM und der Dienst `ssh` zählt nicht zu den 15 Diensten.
+- `intern` bleibt für den Browser am PC gesperrt (Port 80 des nginx wird nicht veröffentlicht), die Seite ist nur aus der SSH-Sitzung abrufbar. Nextcloud, Portainer, Adminer und Pi-hole haben keinen Port am PC. Die Links im Startportal zeigen auf `*.kopernikus-lab.lokal` und lösen im Browser des PCs nicht auf.
+- Ein späteres `docker compose up -d` ohne die Zusatzdatei legt nginx, Homepage, Kuma und Grafana ohne Ports neu an; `lf9-ssh` läuft dann weiter, bis er gestoppt wird.
 
 ## Aufbau der Firewall-VM (Hyper-V oder VirtualBox)
 
@@ -72,6 +112,7 @@ Für ein abgeschlossenes Übungslabor hingenommen, nicht für ein Netz mit fremd
 ## Dateien
 
 - `compose.yml` – Netze (Zonen), Dienste, Volumes
+- `compose.desktop.yml`, `ssh/` – Zusatz nur für Docker Desktop (Browser und SSH am eigenen PC), nicht Teil des Laborplatzes
 - `bind9/`, `web/`, `ftp/`, `smb/`, `db/`, `caddy/`, `logging/`, `homepage/`, `client/` – Konfiguration je Dienst
 - `nftables/lab.nft` – Regelwerk der Firewall-VM
 - `scripts/` – Backup und Wiederherstellung (backup.sh, restore.sh), Hyper-V-Einrichtung, Mapping-Skript für Windows
