@@ -2,7 +2,7 @@
 
 Docker-Stack und Skripte für den Laborübungsplatz der Heiner-IT Systems GmbH.
 Projektleitung: Team Heiner-IT Systems. Abgabe: 12.12.2026.
-Grundlage: Pflichtenheft V1.5 (Zonenmodell, Adressplan 10.20.x, Regelwerk) und logischer Netzwerkplan V1.5, Stand 08.12.2026.
+Grundlage: Pflichtenheft V1.6 (Zonenmodell, Adressplan 10.20.x, Regelwerk) und logischer Netzwerkplan V1.6, Stand 08.12.2026.
 
 ## Aufbau
 
@@ -109,7 +109,7 @@ Hinweise aus dem Test im Nachbau:
 
 `sudo bash scripts/backup.sh` sichert die Datenbanken (mit Konten und Rechten) und acht Volumes nach `backups/`, `sudo bash scripts/restore.sh backups/backup-<Zeitstempel>` spielt einen Stand zurück. Vor der Rückfrage prüft `restore.sh` die Archive und die Anmeldung als root an der laufenden Datenbank und bricht ab, bevor etwas verändert ist. Läuft `db` nicht (zum Beispiel nach `docker compose down -v`), vorher `sudo docker compose up -d db` und etwa eine Minute warten.
 
-Die `.env` ist nicht Teil der Sicherung und muss die vom Zeitpunkt der Sicherung sein: Der Dump enthält die Konten der Datenbank mit den damaligen Kennwörtern, sie gelten nach der Wiederherstellung sofort. Mit einer neu erzeugten `.env` (neuer Lauf von `setup.sh` ohne vorhandene `.env`) passen die Kennwörter nicht, und die Dienste kommen nicht mehr an die Datenbank. Die `.env` deshalb getrennt aufbewahren (Passwortmanager).
+Auf Docker Desktop den Stack nach der Wiederherstellung wieder mit beiden Dateien starten (`-f compose.yml -f compose.desktop.yml`), sonst fehlen die Ports am PC. Die `.env` ist nicht Teil der Sicherung und muss die vom Zeitpunkt der Sicherung sein: Der Dump enthält die Konten der Datenbank mit den damaligen Kennwörtern, sie gelten nach der Wiederherstellung sofort. Mit einer neu erzeugten `.env` (neuer Lauf von `setup.sh` ohne vorhandene `.env`) passen die Kennwörter nicht, und die Dienste kommen nicht mehr an die Datenbank. Die `.env` deshalb getrennt aufbewahren (Passwortmanager).
 
 ## Bekannte Risiken
 

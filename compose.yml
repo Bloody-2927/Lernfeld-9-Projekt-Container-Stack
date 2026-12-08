@@ -1,6 +1,6 @@
 name: lf9-lab
 
-# Laborübungsplatz LF9, Zonenmodell nach Pflichtenheft V1.5 (Kapitel 3 bis 6)
+# Laborübungsplatz LF9, Zonenmodell nach Pflichtenheft V1.6 (Kapitel 3 bis 6)
 # Profile: ohne Angabe laufen Pflicht- und Wahldienste (dns, web, ftp, smb, db, kuma, caddy, pihole, nextcloud, adminer, grafana, loki, promtail, homepage, portainer);
 #          "test" startet zusätzlich den Test-Client für tests/run-tests.sh.
 
@@ -112,7 +112,7 @@ services:
     image: lf9-lab/vsftpd:1
     container_name: lf9-ftp
     restart: unless-stopped
-    # vsftpd darf nicht Prozess 1 sein: dort erbt es verwaiste Kindprozesse beendeter Sitzungen und stürzt beim Einsammeln ab (Signal 11, Neustart des Containers)
+    # vsftpd nicht als Prozess 1: dort stürzte es mit Signal 11 ab (Neustarts des Containers), vermutlich beim Einsammeln geerbter, verwaister Kindprozesse; mit init im Nachbau ohne Absturz
     init: true
     logging: *logging
     environment:
